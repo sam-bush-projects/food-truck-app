@@ -1,6 +1,6 @@
 # Food Truck App
 
-A live map of food trucks: who is open now, and who will be where later. Trucks post where they will be and for how long, and the pin comes down when they leave. The goal is a map people can trust: if a pin is there, the truck is there.
+A live map of food trucks: who is open now, and who will be where later. Trucks post where they will be and for how long, and the pin comes down when their posted time runs out. The goal is a map people can trust: if a pin is there, the truck is there.
 
 **Status:** just set up. The development harness is in place, and no product code exists yet.
 
