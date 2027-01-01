@@ -47,6 +47,16 @@ importers:
 
   packages/test-utils: {}
 
+  packages/web:
+    dependencies:
+      hono:
+        specifier: 5.0.7
+        version: 5.0.7
+    devDependencies:
+      '@ai-bootstrap/test-utils':
+        specifier: workspace:*
+        version: link:../test-utils
+
 packages:
 
   '@cacheable/memory@2.2.0':
@@ -487,6 +497,10 @@ packages:
   hashery@1.5.1:
     resolution: {integrity: sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==}
     engines: {node: '>=20'}
+
+  hono@5.0.7:
+    resolution: {integrity: sha512-YZ0M/t5liB3gN9ik2qzVucEixBVRT/Yv3RL4WrQH+LHD1Bkxk3GKaHJ+eAj+4LtLq+2rA1Ce2tsaO2pNW3e5nQ==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -1274,6 +1288,8 @@ snapshots:
   hashery@1.5.1:
     dependencies:
       hookified: 1.15.1
+
+  hono@5.0.7: {}
 
   hookified@1.15.1: {}
 

@@ -57,7 +57,16 @@ All source is in `packages/web/src/`, all tests in `packages/web/test/` inside `
 | Denver time                                          | `denver-time.ts`                         | 5, 6, 8    |
 | Report counting and the 10 minutes                   | `not-here.ts`                            | 7          |
 
-### Slice 1: walking skeleton (AC-1 to AC-4, about 380 core lines)
+### Slices 1 and 9: walking skeleton (AC-1 to AC-4)
+
+Planned as one slice. Built whole, it measured 683 core lines, over the cap of 600, so it is split in two:
+
+- **1 (AC-1 to AC-3):** the package, `stop-state.ts`, `db.ts`, `public-stops.ts`, `app.ts` with `GET /api/stops`.
+- **9 (AC-4), built second, before slice 2:** `public-page.ts`, `GET /`, `server.ts`, `sample.ts`, `databasePath()` in `db.ts`, the e2e test and config, `@hono/node-server`, the other scripts, and `packages/web/data/` in `.gitignore`.
+
+Slice 1 also has `rate-limit.ts`: 300 requests a minute per address on `GET /api/stops`. In slice 9, `server.ts` passes the socket's address as `clientAddress`, and `GET /` gets the same limit.
+
+The text below covers both.
 
 Node runs the TypeScript by stripping types. `tsconfig.json` adds `allowImportingTsExtensions` and `erasableSyntaxOnly`. Relative imports in `src/` end in `.ts`. No enums, parameter properties, namespaces or JSX. HTML uses the `html` template from `hono/html`, which escapes values.
 
@@ -124,14 +133,14 @@ export function addSampleData(db: DatabaseSync, now: number): void;
 - **Sample command:** `pnpm --filter @ai-bootstrap/web sample`. In one transaction it replaces only accounts ending in `@sample.invalid`, with their trucks and stops. Times are relative to now. Invented trucks only: the repo is public.
 - **E2e:** run the sample command with a temp `DATABASE_PATH`; spawn `process.execPath src/server.ts` with `PORT=0`; read `listening on http://127.0.0.1:<port>` from stdout; fetch; SIGTERM and await exit; start and fetch again. Don't assert an empty stderr.
 
-### Golden slice: its own PR, after slice 1
+### Golden slice: its own PR, after slice 9
 
 Repoint the lines in root `AGENTS.md` to this spec, `stop-state.ts` (domain), `public-stops.ts` (handler), `public-stops.test.ts` (test) and `packages/web/AGENTS.md` (doc). Repoint only: keep `docs/examples/` and its test.
 
 ### Slices 2 to 8, in outline
 
 - **2, map (350 lines):** `map-data.ts` (GeoJSON), `security-headers.ts`, `public/map.js` (plain JavaScript, `startMap(deps)`). The page says "map unavailable" until the script hides it. MapLibre's CSP build with a worker file from our site. Self-hosted fonts. `MAP_FILE` setting; the file is not committed; static files must support range requests. `dev` sets `HOST=0.0.0.0` for AC-8. Rows in `docs/setup.md` for the map file and AC-8.
-- **3, sign-in (390, the most likely to go over):** `auth/`, `network-hash.ts` (HMAC, `HASH_KEY`), `mailer.ts`, an Origin check on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`; a missing Origin gives 403. GET on a link shows a confirm button; only POST uses it up and creates the account. Add `packages/web/src/**` to `.github/security-paths.txt`.
+- **3, sign-in (390, the most likely to go over):** `auth/`, `network-hash.ts` (HMAC, `HASH_KEY`), `mailer.ts`, an Origin check on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`; a missing Origin gives 403. GET on a link shows a confirm button; only POST uses it up and creates the account.
 - **4, sign-up and approval (330):** `truck.ts`, `truck-routes.ts`, `owner-page.ts`, `approval-page.ts`, `ADMIN_EMAIL`. Also test that HTML in a truck name is escaped.
 - **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing.
 - **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
@@ -158,23 +167,24 @@ No data, guide or survey behind these; they are judgment.
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
-| 4   | not started |        |     |
-| 5   | not started |        |     |
-| 6   | not started |        |     |
-| 7   | not started |        |     |
-| 8   | not started |        |     |
+| #   | State       | Branch                       | PR  |
+| --- | ----------- | ---------------------------- | --- |
+| 1   | in review   | claude/project-thread-66utcv |     |
+| 9   | not started |                              |     |
+| 2   | not started |                              |     |
+| 3   | not started |                              |     |
+| 4   | not started |                              |     |
+| 5   | not started |                              |     |
+| 6   | not started |                              |     |
+| 7   | not started |                              |     |
+| 8   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 9 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/live-map-spec, uncommitted none, last `pnpm check` passed, next action run `test-writer` for slice 1.
+Now: branch claude/project-thread-66utcv, uncommitted none, last `pnpm check` passed, next action merge slice 1, then build slice 9.
 
-Read: this plan, the spec, `.claude/skills/add-package/SKILL.md`.
+Read: this plan, the spec, `packages/web/AGENTS.md`.
 
-Lessons: the project needs Node 26 (`.nvmrc`); the spec and this plan merge before slice 1, so they don't count toward its size.
+Lessons: the project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.

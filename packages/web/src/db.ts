@@ -1,0 +1,97 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { StopTimes } from "./stop-state.ts";
+
+/** Applied in order, tracked by `PRAGMA user_version`. Append only: never edit an entry. */
+const MIGRATIONS = [
+  `CREATE TABLE accounts (
+     id INTEGER PRIMARY KEY,
+     email TEXT NOT NULL UNIQUE
+   );
+   CREATE TABLE trucks (
+     id INTEGER PRIMARY KEY,
+     account_id INTEGER NOT NULL UNIQUE REFERENCES accounts (id),
+     name TEXT NOT NULL,
+     food TEXT NOT NULL,
+     link TEXT NOT NULL,
+     status TEXT NOT NULL CHECK (status IN ('waiting', 'approved', 'refused'))
+   );
+   CREATE TABLE stops (
+     id INTEGER PRIMARY KEY,
+     truck_id INTEGER NOT NULL REFERENCES trucks (id),
+     place TEXT NOT NULL,
+     lat REAL NOT NULL,
+     lon REAL NOT NULL,
+     starts_at INTEGER NOT NULL,
+     ends_at INTEGER NOT NULL,
+     checked_in_at INTEGER
+   );`,
+];
+
+/** Runs `work` in one transaction: all of it is saved, or none of it. */
+export function transaction(db: DatabaseSync, work: () => void): void {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    work();
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+export function openDatabase(path: string): DatabaseSync {
+  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL;");
+  transaction(db, () => {
+    const applied = Number(db.prepare("PRAGMA user_version").get()?.["user_version"]);
+    for (const migration of MIGRATIONS.slice(applied)) db.exec(migration);
+    // Never lowers the version: a newer release may have opened this file.
+    if (applied < MIGRATIONS.length) db.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
+  });
+  return db;
+}
+
+export function addAccount(db: DatabaseSync, email: string): number {
+  const result = db.prepare("INSERT INTO accounts (email) VALUES (?)").run(email);
+  return Number(result.lastInsertRowid);
+}
+
+export function addTruck(
+  db: DatabaseSync,
+  truck: {
+    accountId: number;
+    name: string;
+    food: string;
+    link: string;
+    status: "waiting" | "approved" | "refused";
+  },
+): number {
+  const result = db
+    .prepare("INSERT INTO trucks (account_id, name, food, link, status) VALUES (?, ?, ?, ?, ?)")
+    .run(truck.accountId, truck.name, truck.food, truck.link, truck.status);
+  return Number(result.lastInsertRowid);
+}
+
+export function addStop(
+  db: DatabaseSync,
+  stop: StopTimes & { truckId: number; place: string; lat: number; lon: number },
+): number {
+  const result = db
+    .prepare(
+      `INSERT INTO stops (truck_id, place, lat, lon, starts_at, ends_at, checked_in_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      stop.truckId,
+      stop.place,
+      stop.lat,
+      stop.lon,
+      stop.startsAt,
+      stop.endsAt,
+      stop.checkedInAt,
+    );
+  return Number(result.lastInsertRowid);
+}

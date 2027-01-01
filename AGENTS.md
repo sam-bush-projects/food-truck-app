@@ -6,7 +6,7 @@ A live map of food trucks, carts and stands, starting in one city. The promise: 
 
 ## Status
 
-- **Exists:** the harness, guardrails included, from `sam-bush-projects/ai-bootstrap`; per layer: `docs/specs/README.md`. **Planned:** the product; no code or spec yet.
+- **Exists:** the harness, guardrails included, from `sam-bush-projects/ai-bootstrap`; per layer: `docs/specs/README.md`. **Product:** `packages/web`, being built from `docs/specs/live-map.md`.
 
 ## Commands
 
@@ -34,7 +34,7 @@ pnpm eval:harness check | run --task <name> --repeat <n>  # with and without the
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
-- `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
+- `packages/*` join `pnpm check` with no root config change. `harness` checks its config; `test-utils` is shared; `web` is the site.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
 
 ## Dependency rules
@@ -55,7 +55,7 @@ The reference slice: new features copy its file structure. A project replaces it
 
 ## Conventions
 
-- Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
+- Short, concrete sentences and lists. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
 - Options shown to a human carry a basis and a source (`docs/evidence.md`).
