@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { openDatabase } from "../src/db.ts";
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 
@@ -95,5 +96,20 @@ describe("live-map", () => {
 
     const second = await start(env);
     expect(await visit(second.url)).toEqual(before);
+  });
+
+  it("AC-29: starting the server deletes reports that are a day old", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "live-map-"));
+    dirs.push(dir);
+    const path = join(dir, "food-truck-map.db");
+    const db = openDatabase(path);
+    db.exec("PRAGMA foreign_keys = OFF"); // the reports need no real stop here
+    const rows = "(1, 'old', 'old', ?), (1, 'new', 'new', ?)"; // 24 hours old, and fresh
+    db.prepare(
+      `INSERT INTO not_here_reports (stop_id, visitor_hash, network_hash, created_at) VALUES ${rows}`,
+    ).run(...[Date.now() - 24 * 3_600_000, Date.now()]);
+    await start({ ...cleanEnv(), DATABASE_PATH: path, HOST: "127.0.0.1", PORT: "0" });
+    const left = db.prepare("SELECT visitor_hash FROM not_here_reports");
+    await expect.poll(() => left.all().map((row) => row["visitor_hash"])).toEqual(["new"]);
   });
 });

@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11 and 6: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, and the owner's schedule with check-in and the other one-tap buttons.
+The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6 and 7: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, and the owner's schedule with check-in and the other one-tap buttons, and "Not here" reports.
 
 ## Commands
 
@@ -20,33 +20,35 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 
 ## Map
 
-| Path                      | What it is                                                                       |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `src/stop-state.ts`       | Domain: `stopState()`, the one rule for `planned`, `open`, `back-soon`, `ended`. |
-| `src/public-stops.ts`     | `publicStops()`: the only public query (approved, not ended or left, no email).  |
-| `src/public-page.ts`      | HTML for `GET /`: the map box and the two lists, with card ids.                  |
-| `src/app.ts`              | `createApp()`: the routes, from the database, clock and settings.                |
-| `src/denver-time.ts`      | How times are shown, and `datetime-local` values in Denver time.                 |
-| `src/map-data.ts`         | `mapData()`: the pins as GeoJSON, for `GET /api/map`.                            |
-| `src/map-style.ts`        | `mapStyle()`: the MapLibre style, with no outside fonts or icons.                |
-| `src/map-routes.ts`       | The map script, the libraries (named files), the style and the tiles.            |
-| `public/map.js`           | Browser script: pins, point picker, refresh, copy button.                        |
-| `src/security-headers.ts` | The Content-Security-Policy: this site only.                                     |
-| `src/rate-limit.ts`       | `rateLimit()`: requests a minute per address: 300, map files 3,000.              |
-| `src/server.ts`           | Reads the settings and listens.                                                  |
-| `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                                  |
-| `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.                    |
-| `src/truck.ts`            | Domain: sign-up field rules and approval. Writes a truck's status.               |
-| `src/truck-routes.ts`     | `/my-truck` and `/approvals`, with `owner-page.ts`, `approval-page.ts`.          |
-| `src/schedule.ts`         | Domain: launch area, stop rules (times, 16 h, overlap), cancel.                  |
-| `src/schedule-routes.ts`  | `/schedule`, with `schedule-page.ts`.                                            |
-| `src/check-in.ts`         | Domain: `taps()`, which buttons fit a stop, and `tap()`.                         |
-| `src/mailer.ts`           | `smtpMailer()` and `printMail`. `network-hash.ts`: keyed address hash.           |
-| `src/sample.ts`           | `addSampleData()` and the `sample` command.                                      |
+| Path                      | What it is                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `src/stop-state.ts`       | Domain: `stopState()`, the one rule for `planned`, `open`, `back-soon`, `unconfirmed`, `ended`. |
+| `src/public-stops.ts`     | `publicStops()`: the only public query (approved, not ended or left, no email).                 |
+| `src/public-page.ts`      | HTML for `GET /`: the map box and the two lists, with card ids.                                 |
+| `src/app.ts`              | `createApp()`: the routes, from the database, clock and settings.                               |
+| `src/denver-time.ts`      | How times are shown, and `datetime-local` values in Denver time.                                |
+| `src/map-data.ts`         | `mapData()`: the pins as GeoJSON, for `GET /api/map`.                                           |
+| `src/map-style.ts`        | `mapStyle()`: the MapLibre style, with no outside fonts or icons.                               |
+| `src/map-routes.ts`       | The map script, the libraries (named files), the style and the tiles.                           |
+| `public/map.js`           | Browser script: pins, point picker, refresh, copy button.                                       |
+| `src/security-headers.ts` | The Content-Security-Policy: this site only.                                                    |
+| `src/rate-limit.ts`       | `rateLimit()`: requests a minute per address: 300, map files 3,000.                             |
+| `src/server.ts`           | Reads the settings and listens.                                                                 |
+| `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                                                 |
+| `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.                                   |
+| `src/truck.ts`            | Domain: sign-up field rules and approval. Writes a truck's status.                              |
+| `src/truck-routes.ts`     | `/my-truck` and `/approvals`, with `owner-page.ts`, `approval-page.ts`.                         |
+| `src/schedule.ts`         | Domain: launch area, stop rules (times, 16 h, overlap), cancel.                                 |
+| `src/schedule-routes.ts`  | `/schedule`, with `schedule-page.ts`.                                                           |
+| `src/check-in.ts`         | Domain: `taps()`, which buttons fit a stop, and `tap()`.                                        |
+| `src/not-here.ts`         | Domain: "Not here" reports: count once, ask the owner, clear, delete after 23 h.                |
+| `src/not-here-routes.ts`  | `/stops/:id/not-here`, with `not-here-page.ts`.                                                 |
+| `src/mailer.ts`           | `smtpMailer()` and `printMail`. `network-hash.ts`: keyed address hash.                          |
+| `src/sample.ts`           | `addSampleData()` and the `sample` command.                                                     |
 
 ## Specs
 
-- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25); AC-8 is a live procedure
+- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
 
 ## Gotchas
 
@@ -62,3 +64,5 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 - The request limit counts by socket address. Behind a tunnel or proxy every visitor can share one, and with it 20 sign-in links an hour: the `deploy` spec must take the real address from a header it trusts.
 - The session cookie is `Secure`: it works on `http://localhost`, but not on a phone over plain http.
 - `Referrer-Policy` is `same-origin`: with `no-referrer`, browsers send `Origin: null` on our own forms, and each gets 403. So browse at the `PUBLIC_URL` origin, not another spelling such as `127.0.0.1` for `localhost`.
+- "Not here" reports count once per network address. If every visitor shares one (behind a tunnel), a stop never gets 2 reports: the `deploy` spec must supply the real address.
+- An unset `HASH_KEY` changes at each start, so one visitor without the cookie could count twice.

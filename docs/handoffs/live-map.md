@@ -55,7 +55,7 @@ All source is in `packages/web/src/`, all tests in `packages/web/test/` inside `
 | Truck status                                         | `truck.ts`                               | 4          |
 | Stop rules (times, 16 h, overlap, launch area)       | `schedule.ts`                            | 5, 6, 8    |
 | Denver time                                          | `denver-time.ts`                         | 5, 6, 8    |
-| Report counting and the 10 minutes                   | `not-here.ts`                            | 7          |
+| Report counting and clearing                         | `not-here.ts`                            | 7          |
 
 ### Slices 1 and 9: walking skeleton (AC-1 to AC-4)
 
@@ -236,10 +236,32 @@ Planned and built 2027-01-01 by the main session. The rules for each button are 
 - A left stop has the state `ended`, but `truckStops()` lists it until its end.
 - `refresh()` in `public/map.js` changes the list and the pins together, or neither and shows `#stale`.
 
-### Slices 7 and 8, in outline
+### Slice 7: "Not here" reports (AC-26 to AC-29)
 
-- **7, "Not here" (330):** `not-here.ts`, `not-here-routes.ts`; `stop-state.ts` gains `askedAt`. A report is new only if its cookie and its network hash are both new. An hourly timer deletes old reports.
-- **8, weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
+Planned 2027-01-01 by the main session, from the outline. Aim for 400 core lines, tests and docs included; the tests get at most 170.
+
+- `db.ts`: append a migration: `stops.asked_at INTEGER`, and `not_here_reports(stop_id REFERENCES stops (id) ON DELETE CASCADE, visitor_hash, network_hash, created_at)`, unique on `(stop_id, visitor_hash)` and on `(stop_id, network_hash)`. So a report is new only if its cookie and its network hash are both new (`ON CONFLICT DO NOTHING`).
+- `stop-state.ts`: the state `unconfirmed` and `askedAt?: number | null`. Open, and 10 minutes or more after `askedAt`: `unconfirmed`. `isHere(state)`: `open`, `back-soon` or `unconfirmed`. Every `state === "open"` elsewhere is checked against the new state.
+- `not-here.ts` (domain): `reportable(db, id, now)`, the stop from `publicStops()` if it is `open` or `unconfirmed`; `addReport(db, { stopId, visitor, network, now })`, which sets `asked_at` with the 2nd report, once; `clearReports(db, stopId)`, which also empties `asked_at`; `deleteOldReports(db, now)`, which deletes reports 23 hours old or more. A report is made before its stop ends, so with an hourly run it is gone within a day of the end, whatever ended it.
+- `not-here-routes.ts`, `not-here-page.ts`: no account, no script, `privatePages()` for the limit, `no-store` and small bodies. Any other stop, or one that isn't `open` or `unconfirmed`: 404 with a link to `/`.
+
+| Route                      | Reply                                                                   |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `GET /stops/:id/not-here`  | asks "Is <truck> not at <place>?" with one button. Counts nothing       |
+| `POST /stops/:id/not-here` | 200, a thank-you with a link to `/`, the same whether or not it counted |
+
+- The visitor's cookie is `__Host-visitor`: a random token, `HttpOnly`, `Secure`, `SameSite=Lax`, one day (a stop lasts 16 hours at most). It is set by the POST only, when missing. The database holds `hashToken()` of it, and `networkHash()` of the address.
+- `public-page.ts`: a link "Truck not here?" on an `open` or `unconfirmed` card; the tag "Not confirmed". `map-data.ts`: the label "Not confirmed". `publicStops()` never returns `askedAt`.
+- `check-in.ts`: the action `still-here`, offered first while `askedAt` is set; it, "Back soon" and "We've left" call `clearReports()`. An `unconfirmed` stop has the buttons of an open one, and counts as open at another stop. "Add 30 minutes" is no answer.
+- `schedule-page.ts`: `<div id="asked">` above the list, always there. For each stop with `askedAt`: "Customers say you're not at <place>. Are you still there?", what customers see or will see, and the "Yes, we're still here" button. The button is there only, not in the stop's own row.
+- `public/map.js`: an open schedule page refreshes `#asked` each minute, or an owner would never see the question in time. `refresh()` takes a `path` (default `/`), and without `setPins` it doesn't read `/api/map`. The schedule gets a `#stale` line.
+- `server.ts`: `deleteOldReports()` at start and hourly. A failure is logged and doesn't stop the server.
+
+Red, by `test-writer`: `not-here.test.ts` (AC-26 to AC-29, through the routes; a planned, `back-soon`, ended or unapproved stop is 404 and stores nothing; another Origin 403; the migration's raw rows hold no address and no cookie), two lines in `stop-state.test.ts` for the 10 minutes, `refresh` with a `path` in `map-fallback.test.ts`, and in `server.e2e.test.ts` that starting the server deletes an old report (AC-29).
+
+### Slice 8, in outline
+
+- **Weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
 
 ### Answers to the plan's questions
 
@@ -271,15 +293,15 @@ No data, guide or survey behind these; they are judgment.
 | 4   | merged      | claude/project-thread-gcgbqp | 37  |
 | 5   | merged      | claude/project-thread-izub8y | 38  |
 | 11  | merged      | claude/project-thread-izub8y | 39  |
-| 6   | in review   | claude/project-thread-fsfivz |     |
-| 7   | not started |                              |     |
+| 6   | merged      | claude/project-thread-fsfivz | 40  |
+| 7   | in review   | claude/project-thread-16b7qo |     |
 | 8   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 7 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 8 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-fsfivz, uncommitted none, last `pnpm check` passed, next action merge slice 6, then slice 7; follow-ups: choosing a stop's point without tapping (slice 8), ended stops read on every request, tell the approver about new trucks, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
+Now: branch claude/project-thread-16b7qo, uncommitted none, last `pnpm check` passed, next action merge slice 7, then slice 8, the last; follow-ups: choosing a stop's point without tapping (slice 8), ended stops read on every request, tell the approver about new trucks, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, one copy of the cookie flags, mail over TLS, the visitor's real address and a set `HASH_KEY` in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
@@ -306,5 +328,12 @@ Follow-ups from slice 6:
 - `truckStops()` and `publicStops()` read every past stop, and open pages now ask each minute. Leave ended ones out in the SQL.
 - Each open page makes 2 of the 300 requests a minute its network address has. The `deploy` spec must supply the real address, or about 150 open pages use them all.
 - No automated test covers the timer and the "Copy" button. Both were tried by hand in Chromium, at phone size.
+
+Follow-ups from slice 7:
+
+- "Not here" reports count once per network address. Until the `deploy` spec supplies the visitor's real address, no stop behind the tunnel gets 2 reports. It must also set `HASH_KEY`, or a restart lets one visitor count twice.
+- Customers who share an address, such as on one Wi-Fi or behind one mobile carrier's gateway, count as one visitor.
+- `not-here-routes.ts` repeats the cookie flags of `auth/routes.ts`. One exported copy would keep them alike.
+- No automated test covers the schedule page's timer, as in slice 6. It was tried by hand in Chromium, at phone size.
 
 Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). A page that lets the owner choose a point uses the picker in `public/map.js`. In a cloud container, install Node 26 first (`nvm install 26`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.

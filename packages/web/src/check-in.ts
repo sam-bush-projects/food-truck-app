@@ -2,9 +2,19 @@
 import type { DatabaseSync } from "node:sqlite";
 import { transaction } from "./db.ts";
 import { toDenver } from "./denver-time.ts";
+import { clearReports } from "./not-here.ts";
 import { LONGEST, overlapping, truckStops, type OwnStop } from "./schedule.ts";
+import { isHere } from "./stop-state.ts";
 
-export const ACTIONS = ["here", "more-time", "back-soon", "back", "leave", "put-back"] as const;
+export const ACTIONS = [
+  "still-here",
+  "here",
+  "more-time",
+  "back-soon",
+  "back",
+  "leave",
+  "put-back",
+] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const MORE_TIME = 30 * 60_000;
@@ -18,7 +28,8 @@ const onTheDay = ({ startsAt }: OwnStop, now: number) =>
 export function taps(stop: OwnStop, now: number): Action[] {
   if (stop.leftAt !== null) return ["put-back"];
   if (stop.state === "planned") return onTheDay(stop, now) ? ["here"] : [];
-  return ["more-time", stop.state === "open" ? "back-soon" : "back", "leave"];
+  const here: Action[] = ["more-time", stop.state === "back-soon" ? "back" : "back-soon", "leave"];
+  return stop.askedAt === null ? here : ["still-here", ...here];
 }
 
 /**
@@ -51,12 +62,17 @@ export function tap(
       );
       return [];
     };
-    const openElsewhere = stops.some(
-      (own) => own.id !== id && (own.state === "open" || own.state === "back-soon"),
-    );
+    const openElsewhere = stops.some((own) => own.id !== id && isHere(own.state));
     const ELSEWHERE = "You're open at another stop. Tap \"We've left\" there first.";
 
+    // These answer the question that "Not here" reports asked. More time doesn't.
+    if (action === "still-here" || action === "back-soon" || action === "leave") {
+      clearReports(db, id);
+    }
+
     switch (action) {
+      case "still-here":
+        return [];
       case "here":
         return openElsewhere ? [ELSEWHERE] : set("checked_in_at = ?", now);
       case "more-time": {

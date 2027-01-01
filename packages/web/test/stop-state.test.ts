@@ -25,4 +25,10 @@ describe("live-map", () => {
     expect(stopState(checkedIn, at("14:00:00"))).toBe("ended");
     expect(stopState(checkedIn, at("15:00:00"))).toBe("ended");
   });
+
+  it("AC-27: asked and unanswered for 10 minutes, an open stop is unconfirmed", () => {
+    const asked = { ...stop, checkedInAt: at("11:25:00"), askedAt: at("12:00:00") };
+    expect(stopState(asked, at("12:09:59"))).toBe("open");
+    expect(stopState(asked, at("12:10:00"))).toBe("unconfirmed");
+  });
 });
