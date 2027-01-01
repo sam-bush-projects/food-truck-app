@@ -170,6 +170,8 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: a planned stop past its start time says "Not here yet" on the page, as in the design mockup.
 - 2027-01-01: mail goes out by SMTP through `nodemailer`. If it fails, the reply is 503. Without mail settings the link is printed to the terminal, and the server refuses to start that way on an `https` address.
 - 2027-01-01: a refused ask for a sign-in link doesn't count towards the limits. One whose email failed does.
+- 2027-01-01: a truck's food is required, up to 100 characters. Its name and food need a letter or a number. Its link has at most 300 characters and no user name or password, which can make it look like another site. The lengths are guesses.
+- 2027-01-01: approving or refusing a truck is final on the site, and a refused account can't sign up another truck. Only a change in the database undoes it.
 
 ## Dependencies
 

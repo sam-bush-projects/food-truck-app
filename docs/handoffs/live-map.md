@@ -179,9 +179,32 @@ Planned 2027-01-01 by the main session. Aim for 400 core lines; over 600, split 
 - `createApp` gains optional `publicUrl`, `sendMail`, `hashKey`.
 - No link to `/sign-in` from the public page yet: slice 4 adds it, with something to do after signing in.
 
-### Slices 4 to 8, in outline
+### Slice 4: truck sign-up and approval (AC-14 to AC-16)
 
-- **4, sign-up and approval (330):** `truck.ts`, `truck-routes.ts`, `owner-page.ts`, `approval-page.ts`, `ADMIN_EMAIL`. Also test that HTML in a truck name is escaped.
+Planned 2027-01-01 by the main session, from the outline. Aim for 400 core lines, tests included; the tests get at most 170.
+
+Plain HTML forms, like slice 3. All four routes share the page's request limit, the 10 KB body limit and `no-store` with the sign-in pages. Not signed in is 401, a page with a link to `/sign-in`.
+
+| Route                                     | Reply                                                                                                                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /my-truck`                           | the form, or the truck's name and status: "Waiting for approval", "Approved", "Not approved"                                                                                                                 |
+| `POST /my-truck` (`name`, `food`, `link`) | 303 to `/my-truck`. Bad field: 400, the form again with what was typed and a message per bad field, which starts with the field's label ("Name: …"). The account already has a truck, a refused one too: 400 |
+| `GET /approvals`                          | waiting trucks only, oldest first: name, food, full link, two buttons. Not the approver: 403                                                                                                                 |
+| `POST /approvals/:id/approve`, `/refuse`  | 303 to `/approvals`. Not the approver: 403. No such waiting truck, a decided one too: 404                                                                                                                    |
+
+- `truck.ts` (domain, the only writer of a truck's status outside `sample.ts`): `signUpTruck()` checks the fields and inserts as `waiting`; `accountTruck()`; `waitingTrucks()`; `decideTruck(db, id, "approved" | "refused")`, one `UPDATE … WHERE status = 'waiting'`. No migration: the table has every column.
+- Field rules: trim and turn runs of white space into one space. Name 1 to 60 characters, food 1 to 100 (a guess), each with a letter or a number. Link up to 300 characters (a guess), `http:` or `https:`, with no user name or password in it, because `https://instagram.com@evil.example` misleads the approver. Store `URL.href`.
+- `auth/access.ts`: middleware for "signed in" (401) and "approver" (401, then 403). The approver is the account whose email equals `normalEmail(adminEmail)`. With no `ADMIN_EMAIL`, nobody is. `createApp` gains optional `adminEmail`. `server.ts` refuses to start on an `ADMIN_EMAIL` that isn't an address, without showing it.
+- `owner-page.ts`, `approval-page.ts`: the HTML. The page frame in `auth/pages.ts` takes a title.
+- `GET /sign-in`, signed in: adds a link to `/my-truck`, and to `/approvals` for the approver only. Confirming still goes to `/sign-in`.
+- `public-page.ts`: a line with a link to `/sign-in` for truck owners.
+
+Red, by `test-writer`: `truck-signup.test.ts` (AC-14: success, saved as waiting and shown so; `it.each` of bad fields, nothing saved; a second truck 400; signed out 401; HTML in a name is escaped) and `approval.test.ts` (AC-15: approve and refuse, seen through `GET /api/stops`; a decided truck can't be decided again; AC-16: another owner gets 403 on the list and on both decisions, signed out 401, no `ADMIN_EMAIL` 403, and the truck is unchanged). One assertion that the public page links to `/sign-in`. `test/helpers/owner.ts` gains an `adminEmail` and a `signIn(email)`.
+
+Docs: `packages/web/AGENTS.md`; `docs/setup.md` (`ADMIN_EMAIL`).
+
+### Slices 5 to 8, in outline
+
 - **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing. The page shows only the weekday: add the date to stops a week or more ahead.
 - **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
 - **7, "Not here" (330):** `not-here.ts`, `not-here-routes.ts`; `stop-state.ts` gains `askedAt`. A report is new only if its cookie and its network hash are both new. An hourly timer deletes old reports.
@@ -213,8 +236,8 @@ No data, guide or survey behind these; they are judgment.
 | 9   | merged      | claude/project-thread-66utcv | 21  |
 | 10  | merged      | claude/project-thread-dmia0u | 24  |
 | 2   | merged      | claude/project-thread-dmia0u | 35  |
-| 3   | in review   | claude/project-thread-72aid5 |     |
-| 4   | not started |                              |     |
+| 3   | merged      | claude/project-thread-72aid5 | 36  |
+| 4   | in review   | claude/project-thread-gcgbqp |     |
 | 5   | not started |                              |     |
 | 6   | not started |                              |     |
 | 7   | not started |                              |     |
@@ -222,9 +245,9 @@ No data, guide or survey behind these; they are judgment.
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 5 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-72aid5, uncommitted none, last `pnpm check` passed, next action merge slice 3, then slice 4; follow-ups: link the public page to `/sign-in` (slice 4), refresh an open page, spread pins at one place, AC-8 after merge.
+Now: branch claude/project-thread-gcgbqp, uncommitted none, last `pnpm check` passed, next action merge slice 4, then slice 5; follow-ups: refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
@@ -233,4 +256,9 @@ Follow-ups from slice 2, for a slice that touches the page (6 at the latest):
 - A page left open never refreshes, so a pin stays after its stop has ended. This breaks the promise "if a pin is there, the truck is there". Refresh the list and the pins together.
 - Trucks at the same place share one spot, so their pins cover each other, open ones on top. The list shows them all.
 
-Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal. The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.
+Follow-ups from slice 3:
+
+- No automated test covers the start-up refusals in `server.ts` or `smtpMailer()` in `mailer.ts`. A small PR of its own, or the `deploy` spec, can add them.
+- The `deploy` spec must use `smtps://` or require TLS for mail: with `smtp://`, mail is encrypted only if the mail server offers it. It must also supply the visitor's real network address, or everyone behind the tunnel shares 20 sign-in links an hour.
+
+Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.

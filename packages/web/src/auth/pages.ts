@@ -1,4 +1,4 @@
-// The sign-in pages: plain forms, no script.
+// The sign-in pages, and the frame the other private pages share: plain forms, no script.
 import { html } from "hono/html";
 import { SITE_NAME, STYLE } from "../public-page.ts";
 
@@ -15,21 +15,21 @@ const FORM_STYLE = html`<style>
 </style>`;
 
 // HTML lets `head` and `body` be left out.
-const page = (content: unknown) =>
+export const page = (content: unknown, title = "Sign in") =>
   html`<!doctype html>
     <html lang="en">
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <title>Sign in · ${SITE_NAME}</title>
+      <title>${title} · ${SITE_NAME}</title>
       ${STYLE} ${FORM_STYLE}
       <header><h1>${SITE_NAME}</h1></header>
       <main>
-        <h2>Sign in</h2>
+        <h2>${title}</h2>
         <div class="card">${content}</div>
       </main>
     </html>`;
 
-const form = (action: string, content: unknown) =>
+export const form = (action: string, content: unknown) =>
   html`<form method="post" action="${action}">${content}</form>`;
 
 export const messagePage = (message: string) =>
@@ -38,12 +38,13 @@ export const messagePage = (message: string) =>
       <p><a href="/sign-in">Go to sign-in</a></p>`,
   );
 
-export function signInPage(signedInAs?: string) {
+export function signInPage(signedInAs?: string, approver = false) {
   if (signedInAs) {
     const out = form("/sign-out", html`<button>Sign out</button>`);
     return page(
       html`<p>Signed in as ${signedInAs}</p>
-        ${out}`,
+        <p><a href="/my-truck">My truck</a></p>
+        ${approver ? html`<p><a href="/approvals">Trucks waiting for approval</a></p>` : ""} ${out}`,
     );
   }
   const fields = html`<p><label for="email">Email</label></p>

@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2 and 3: a public map and list of open and coming stops, and owner sign-in.
+The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3 and 4: a public map and list of open and coming stops, owner sign-in, and truck sign-up with approval.
 
 ## Commands
 
@@ -15,6 +15,8 @@ pnpm --filter @ai-bootstrap/web test:e2e  # starts the real server
 Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not committed), `HOST` (`127.0.0.1`; `dev` sets `0.0.0.0`), `PORT` (`3000`), `MAP_FILE` (default `data/map.pmtiles`, not committed; without it the page shows only the list).
 
 Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`; links use it, and posts from another origin get 403); `SMTP_URL` and `MAIL_FROM` (without `SMTP_URL` mail goes to the terminal, which an `https:` `PUBLIC_URL` refuses); `HASH_KEY` (random each start when unset, which restarts the per-network limit).
+
+`ADMIN_EMAIL`, never printed: the account with this address approves trucks, at `/approvals`. Unset, nobody can; a value that isn't one address stops the server from starting.
 
 ## Map
 
@@ -34,12 +36,14 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `src/server.ts`           | Reads the settings and listens.                                         |
 | `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                         |
 | `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.           |
+| `src/truck.ts`            | Domain: sign-up field rules and approval. Writes a truck's status.      |
+| `src/truck-routes.ts`     | `/my-truck` and `/approvals`, with `owner-page.ts`, `approval-page.ts`. |
 | `src/mailer.ts`           | `smtpMailer()` and `printMail`. `network-hash.ts`: keyed address hash.  |
 | `src/sample.ts`           | `addSampleData()` and the `sample` command.                             |
 
 ## Specs
 
-- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13); AC-8 is a live procedure
+- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16); AC-8 is a live procedure
 
 ## Gotchas
 
