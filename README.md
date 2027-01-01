@@ -15,7 +15,7 @@ The harness (the files, checks, agents and rules) comes from [ai-bootstrap](http
 ### A. Get ready
 
 1. Use Node 26 (`.nvmrc`) and pnpm (`packageManager`).
-2. Install and check: `pnpm install`, then `pnpm check`.
+2. Install and check: `pnpm install`, then `pnpm check`. The check also needs `jq`.
 3. Do the human setup in [`docs/setup.md`](docs/setup.md) before the first feature.
 4. When a new folder is security-sensitive, add it to `.github/security-paths.txt`. A change to a listed path needs a security review before the push.
 
