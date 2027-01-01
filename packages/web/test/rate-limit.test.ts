@@ -61,6 +61,19 @@ describe("live-map", () => {
     expect(page.status).toBe(429);
   });
 
+  it("rate limit: the map's files have their own count, of 3,000 a minute", async () => {
+    const { app, useUp } = setup();
+    const headers = { "x-test-address": "203.0.113.7" };
+    await useUp("203.0.113.7");
+    for (let i = 1; i <= 3000; i++) {
+      const { status } = await app.request("/map/style.json", { headers });
+      expect(status, `request ${i}`).not.toBe(429);
+    }
+    expect((await app.request("/map.js", { headers })).status).toBe(429);
+    const other = { headers: { "x-test-address": "203.0.113.8" } };
+    expect((await app.request("/map.js", other)).status).toBe(200);
+  });
+
   it("rate limit: requests with no address share one count", async () => {
     const { useUp } = setup();
     await useUp();
