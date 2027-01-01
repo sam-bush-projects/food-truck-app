@@ -13,15 +13,15 @@ Reviewed 2027-01-01 by the main session. Each slice ports the template's PR for 
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-7fyg1j |     |
-| 2   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-7fyg1j | #22 |
+| 2   | in review | claude/project-thread-46cj7g |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/retro-collect-week.md`, in a new session from latest main.
+Start line: `Record AC-5 of docs/specs/retro-collect-week.md and close the spec`, in a new session from latest main, once slice 2's PR is merged.
 
-Now: branch claude/project-thread-7fyg1j, uncommitted none, last `pnpm check` passed, next action port the code of template PR 141 once slice 1 is merged (mark slice 1 merged first). Slice 2 is the last: after its merge, run AC-5, record it in the spec, and close the spec as `docs/specs/README.md` Workflow step 6 says.
+Now: branch claude/project-thread-46cj7g, uncommitted none, last `pnpm check` passed, next action once slice 2's PR is merged: close the spec, which is also the port of template PR 145 (issue 9): run AC-5, record it in the spec, mark its `docs/setup.md` row done, then follow `docs/specs/README.md` Workflow step 6. Open follow-up: a comment mark in double-backtick code still hides the reviewer line, and `1 round` shows `?`; the ports of template PRs 146 and 150 (issues 10 and 14) fix both. Keep the space that replaces a comment in `reviewRounds()` in those ports: CodeQL fails the template's empty string.
 
-Read: the spec, this file, `reviewRounds()` in `scripts/retro-collect.mjs`, `.claude/skills/port-template/SKILL.md`.
+Read: the spec, this file, the AC-5 row in `docs/setup.md`, `.claude/skills/port-template/SKILL.md`.
