@@ -4,7 +4,7 @@ import { form, page } from "./auth/pages.ts";
 import { times, toDenver } from "./denver-time.ts";
 import { input, messages } from "./owner-page.ts";
 import { MAP_ASSETS } from "./public-page.ts";
-import type { OwnStop, TypedStop } from "./schedule.ts";
+import { canChange, type OwnStop, type TypedStop } from "./schedule.ts";
 
 // The map's files are for choosing the point.
 const HEAD = html`${MAP_ASSETS}
@@ -48,7 +48,7 @@ export function schedulePage(stops: OwnStop[], now: number, typed = EMPTY, wrong
         <h3>${stop.place}</h3>
         <p>${stop.state === "open" ? "Open" : "Planned"}</p>
         <p><strong>${times(stop, now)}</strong></p>
-        ${stop.state === "open" ? "" : html`<p><a href="/schedule/${stop.id}">Change</a></p>`}
+        ${canChange(stop) ? html`<p><a href="/schedule/${stop.id}">Change</a></p>` : ""}
         ${form(`/schedule/${stop.id}/cancel`, html`<button>Cancel</button>`)}
       </li>`,
   );

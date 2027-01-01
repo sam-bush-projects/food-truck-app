@@ -38,6 +38,9 @@ export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnS
 export const ownStop = (db: DatabaseSync, truckId: number, id: number, now: number) =>
   truckStops(db, truckId, now).find((stop) => stop.id === id);
 
+/** Only before check-in: a pin that is up means the truck checked in at that place. */
+export const canChange = (stop: OwnStop) => stop.state === "planned";
+
 /** Reads what was typed for a new stop, or for stop `id`, and says what is wrong with it. */
 function check(
   db: DatabaseSync,
@@ -96,8 +99,7 @@ export function saveStop(
     if (id !== undefined) {
       const old = ownStop(db, truckId, id, now);
       if (!old) return undefined;
-      // An open pin means the truck checked in at that place.
-      if (old.state === "open") return ["An open stop can't be changed. You can cancel it."];
+      if (!canChange(old)) return ["An open stop can't be changed. You can cancel it."];
     }
     const { wrong, stop } = check(db, truckId, typed, now, id ?? null);
     if (wrong.length) return wrong;

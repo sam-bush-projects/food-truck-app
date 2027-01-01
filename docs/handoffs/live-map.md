@@ -272,7 +272,7 @@ No data, guide or survey behind these; they are judgment.
 
 Start line: `Build slice 6 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-izub8y, uncommitted none, last `pnpm check` passed, next action merge slice 11, then slice 6; follow-ups: choosing a stop's point without tapping, tell the approver about new trucks, refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
+Now: branch claude/project-thread-izub8y, uncommitted none, last `pnpm check` passed, next action merge slice 11, then slice 6; follow-ups: a cancel tapped by mistake, choosing a stop's point without tapping, tell the approver about new trucks, refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
@@ -294,5 +294,10 @@ Follow-ups from slice 5:
 
 - The owner's map needs a tap: with only a keyboard or a screen reader there is no way to set the point once the map has loaded, because the two fields are hidden.
 - No automated test runs the map in a real browser. Slice 5 was tried by hand in Chromium, at phone size, with the real map file.
+
+Follow-ups from slice 11, for slice 6, which adds more one-tap buttons to this page:
+
+- "Cancel" works on one tap and can't be undone on the site. On an open stop a wrong tap takes the pin down. Ask first, or allow putting it back, as AC-23 does for "We've left".
+- The 404 for a stop uses `messagePage()`, which is headed "Sign in" and links there. A link to `/schedule` would help more.
 
 Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). A page that lets the owner choose a point uses the picker in `public/map.js`. In a cloud container, install Node 26 first (`nvm install 26`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.
