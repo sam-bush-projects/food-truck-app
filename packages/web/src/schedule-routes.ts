@@ -2,9 +2,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Context, Hono, MiddlewareHandler } from "hono";
 import { requireAccount } from "./auth/access.ts";
+import { messagePage } from "./auth/pages.ts";
 import { privatePages } from "./auth/routes.ts";
-import { schedulePage } from "./schedule-page.ts";
-import { addTypedStop, truckStops, type TypedStop } from "./schedule.ts";
+import { changePage, schedulePage, typedStop } from "./schedule-page.ts";
+import { cancelStop, ownStop, saveStop, truckStops, type TypedStop } from "./schedule.ts";
 import { accountTruck } from "./truck.ts";
 
 type Deps = { db: DatabaseSync; now: () => number; limit: MiddlewareHandler };
@@ -16,6 +17,8 @@ async function typedFields(c: Context): Promise<TypedStop> {
   const [place, lat, lon] = [text("place"), text("lat"), text("lon")];
   return { place, lat, lon, start: text("start"), end: text("end") };
 }
+
+const noStop = (c: Context) => c.html(messagePage("You have no such stop."), 404);
 
 export function addScheduleRoutes(app: Hono, { db, now, limit }: Deps): void {
   privatePages(app, limit, ["/schedule/*"]);
@@ -35,9 +38,29 @@ export function addScheduleRoutes(app: Hono, { db, now, limit }: Deps): void {
   app.post("/schedule", owner, withTruck, async (c) => {
     const typed = await typedFields(c);
     const time = now();
-    const wrong = addTypedStop(db, c.var.truckId, typed, time);
-    if (!wrong.length) return c.redirect("/schedule", 303);
+    const wrong = saveStop(db, c.var.truckId, typed, time);
+    if (!wrong?.length) return c.redirect("/schedule", 303);
     const stops = truckStops(db, c.var.truckId, time);
     return c.html(schedulePage(stops, time, typed, wrong), 400);
   });
+
+  app.get("/schedule/:id", owner, withTruck, (c) => {
+    const id = Number(c.req.param("id"));
+    const stop = ownStop(db, c.var.truckId, id, now());
+    return stop ? c.html(changePage(id, typedStop(stop))) : noStop(c);
+  });
+
+  app.post("/schedule/:id", owner, withTruck, async (c) => {
+    const id = Number(c.req.param("id"));
+    const typed = await typedFields(c);
+    const wrong = saveStop(db, c.var.truckId, typed, now(), id);
+    if (!wrong) return noStop(c);
+    return wrong.length ? c.html(changePage(id, typed, wrong), 400) : c.redirect("/schedule", 303);
+  });
+
+  app.post("/schedule/:id/cancel", owner, withTruck, (c) =>
+    cancelStop(db, c.var.truckId, Number(c.req.param("id")), now())
+      ? c.redirect("/schedule", 303)
+      : noStop(c),
+  );
 }

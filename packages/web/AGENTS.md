@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4 and 5: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, and the owner's schedule.
+The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5 and 11: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, and the owner's schedule.
 
 ## Commands
 
@@ -38,17 +38,18 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.           |
 | `src/truck.ts`            | Domain: sign-up field rules and approval. Writes a truck's status.      |
 | `src/truck-routes.ts`     | `/my-truck` and `/approvals`, with `owner-page.ts`, `approval-page.ts`. |
-| `src/schedule.ts`         | Domain: launch area, stop rules (times, 16 h, overlap).                 |
+| `src/schedule.ts`         | Domain: launch area, stop rules (times, 16 h, overlap), cancel.         |
 | `src/schedule-routes.ts`  | `/schedule`, with `schedule-page.ts`.                                   |
 | `src/mailer.ts`           | `smtpMailer()` and `printMail`. `network-hash.ts`: keyed address hash.  |
 | `src/sample.ts`           | `addSampleData()` and the `sample` command.                             |
 
 ## Specs
 
-- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17, AC-18); AC-8 is a live procedure
+- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19); AC-8 is a live procedure
 
 ## Gotchas
 
+- A cancelled stop stays in the table with `cancelled_at` set: every stop query must leave it out.
 - `Temporal` needs `ESNext.Temporal` in this package's `tsconfig.json`.
 - Node runs the TypeScript in `src/` by stripping types: relative imports end in `.ts`, and no enums, namespaces, parameter properties or JSX.
 - Migrations in `src/db.ts` are append only.

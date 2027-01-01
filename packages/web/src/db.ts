@@ -40,6 +40,7 @@ const MIGRATIONS = [
      account_id INTEGER NOT NULL REFERENCES accounts (id),
      expires_at INTEGER NOT NULL
    );`,
+  `ALTER TABLE stops ADD COLUMN cancelled_at INTEGER;`,
 ];
 
 /** The `DATABASE_PATH` setting, or a file in the package's `data/` folder. */

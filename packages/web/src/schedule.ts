@@ -20,13 +20,13 @@ export type OwnStop = StopTimes & {
 };
 export type TypedStop = { place: string; lat: string; lon: string; start: string; end: string };
 
-/** The truck's stops that haven't ended, by start. */
+/** The truck's stops that haven't ended or been cancelled, by start. */
 export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnStop[] {
   const rows = db
     .prepare(
       `SELECT id, place, lat, lon, starts_at AS startsAt, ends_at AS endsAt,
               checked_in_at AS checkedInAt
-       FROM stops WHERE truck_id = ? ORDER BY starts_at, id`,
+       FROM stops WHERE truck_id = ? AND cancelled_at IS NULL ORDER BY starts_at, id`,
     )
     .all(truckId) as Omit<OwnStop, "state">[];
   return rows
@@ -34,8 +34,21 @@ export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnS
     .filter((stop) => stop.state !== "ended");
 }
 
-/** Reads what was typed, and says what is wrong with it. */
-function check(db: DatabaseSync, truckId: number, typed: TypedStop, now: number) {
+/** The truck's stop `id`, if it is one that `truckStops()` lists. */
+export const ownStop = (db: DatabaseSync, truckId: number, id: number, now: number) =>
+  truckStops(db, truckId, now).find((stop) => stop.id === id);
+
+/** Only before check-in: a pin that is up means the truck checked in at that place. */
+export const canChange = (stop: OwnStop) => stop.state === "planned";
+
+/** Reads what was typed for a new stop, or for stop `id`, and says what is wrong with it. */
+function check(
+  db: DatabaseSync,
+  truckId: number,
+  typed: TypedStop,
+  now: number,
+  id: number | null,
+) {
   const wrong: string[] = [];
   const place = tidy(typed.place);
   if (!words(place, 100)) {
@@ -62,25 +75,53 @@ function check(db: DatabaseSync, truckId: number, typed: TypedStop, now: number)
   if (!wrong.length) {
     const other = db
       .prepare(
-        `SELECT place FROM stops WHERE truck_id = ?
+        `SELECT place FROM stops WHERE truck_id = ? AND cancelled_at IS NULL AND id IS NOT ?
          AND starts_at < ? AND ends_at > ? ORDER BY starts_at`,
       )
-      .get(truckId, stop.endsAt, stop.startsAt);
+      .get(truckId, id, stop.endsAt, stop.startsAt);
     if (other) wrong.push(`Start: this overlaps your stop at ${other["place"]}.`);
   }
   return { wrong, stop };
 }
 
-/** Saves the stop and returns nothing wrong, or saves nothing and says what is. */
-export function addTypedStop(
+/**
+ * Saves a new stop, or a change to stop `id`, and returns nothing wrong; or saves nothing and
+ * says what is. `undefined`: the truck has no such stop.
+ */
+export function saveStop(
   db: DatabaseSync,
   truckId: number,
   typed: TypedStop,
   now: number,
-): string[] {
+  id?: number,
+): string[] | undefined {
   return transaction(db, () => {
-    const { wrong, stop } = check(db, truckId, typed, now);
-    if (!wrong.length) addStop(db, { ...stop, truckId, checkedInAt: null });
+    if (id !== undefined) {
+      const old = ownStop(db, truckId, id, now);
+      if (!old) return undefined;
+      if (!canChange(old)) return ["An open stop can't be changed. You can cancel it."];
+    }
+    const { wrong, stop } = check(db, truckId, typed, now, id ?? null);
+    if (wrong.length) return wrong;
+    if (id === undefined) addStop(db, { ...stop, truckId, checkedInAt: null });
+    else {
+      const sql = `UPDATE stops SET place = ?, lat = ?, lon = ?, starts_at = ?, ends_at = ?
+                   WHERE id = ? AND truck_id = ?`;
+      db.prepare(sql).run(
+        ...[stop.place, stop.lat, stop.lon, stop.startsAt, stop.endsAt],
+        ...[id, truckId],
+      );
+    }
     return wrong;
+  });
+}
+
+/** Whether the truck had such a stop. An open one can be cancelled: it takes the pin down. */
+export function cancelStop(db: DatabaseSync, truckId: number, id: number, now: number): boolean {
+  return transaction(db, () => {
+    if (!ownStop(db, truckId, id, now)) return false;
+    const sql = "UPDATE stops SET cancelled_at = ? WHERE id = ? AND truck_id = ?";
+    db.prepare(sql).run(now, id, truckId);
+    return true;
   });
 }

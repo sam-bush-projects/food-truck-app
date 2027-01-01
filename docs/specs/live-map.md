@@ -175,6 +175,7 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: approving or refusing a truck is final on the site, and a refused account can't sign up another truck. Only a change in the database undoes it.
 - 2027-01-01: slice 5 measured 670 lines, over the cap of 600, so AC-19 moved to a new slice 11, built right after it. No criterion changed.
 - 2027-01-01: a stop's place has at most 100 characters, with a letter or a number, and a stop ends within a year, which catches a mistyped year. Both numbers are guesses. Stops over 6 days ahead show their date, for customers too, because "Wed" alone would mean the next one.
+- 2027-01-01: a cancelled stop stays in the database, marked, and can't be brought back on the site. An open stop can be cancelled, which takes its pin down, but not changed: an open pin means the truck checked in at that place.
 
 ## Dependencies
 
