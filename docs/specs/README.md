@@ -71,6 +71,7 @@ The harness specs came with the template. Work still pending on them happens in 
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
 | [context-budget](context-budget.md) | harness | root, harness | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
+| [deploy](deploy.md) | product | web, harness | approved (AC-10, AC-11, AC-15, AC-19 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
 | [grill-me](grill-me.md) | harness | root, harness | approved (AC-5, AC-9 pending after merge) |
