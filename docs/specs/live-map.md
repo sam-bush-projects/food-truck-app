@@ -74,7 +74,8 @@ People can't tell which food trucks are open right now, and truck owners repeat 
 
 | #   | ACs                              | What ships                                                                                         | Est. core lines |
 | --- | -------------------------------- | -------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4           | Walking skeleton: the stop-state rule, the database, the public list page, and sample data.        | 390             |
+| 1   | AC-1, AC-2, AC-3                 | Walking skeleton: the stop-state rule, the database and the public stops API.                      | 390             |
+| 9   | AC-4                             | Built second, before slice 2: the public list page, the server and sample data.                    | 350             |
 | 2   | AC-5, AC-6, AC-7, AC-8           | The map with pins, served from our own server.                                                     | 350             |
 | 3   | AC-9, AC-10, AC-11, AC-12, AC-13 | Owner sign-in by email link.                                                                       | 390             |
 | 4   | AC-14, AC-15, AC-16              | Truck sign-up with approval. One slice: a sign-up nobody can approve has no use.                   | 330             |
@@ -156,6 +157,8 @@ Product-owner decisions, dated.
 - 2026-12-31 (from the agreed brief): reports never create or remove a pin. After 2 reports and 10 minutes with no answer it says "Not confirmed".
 - 2026-12-31: spec approved, with slices 1 to 8 in order and the default answer to every open question.
 - 2026-12-31: agents queue each slice's PR themselves once its checks are green.
+- 2027-01-01 (by the building agents, not the owner): slice 1 measured 683 lines, over the cap of 600, so AC-4 moved to a new slice 9, built second. No criterion changed.
+- 2027-01-01 (by the building agents, not the owner): `GET /api/stops` allows 300 requests a minute per network address, then replies 429. The number is a guess; the address is kept only in memory.
 
 ## Dependencies
 
