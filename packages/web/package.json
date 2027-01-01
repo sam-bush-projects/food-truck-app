@@ -1,0 +1,16 @@
+{
+  "name": "@ai-bootstrap/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@ai-bootstrap/test-utils": "workspace:*"
+  },
+  "dependencies": {
+    "hono": "5.0.7"
+  }
+}
