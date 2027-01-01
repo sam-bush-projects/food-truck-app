@@ -9,7 +9,7 @@ const WINDOW_MS = 60_000;
 export type ClientAddress = (c: Context) => string | undefined;
 
 /** One key per client: an IPv4 address, or an IPv6 /64. Anything else shares one key. */
-function clientKey(address = ""): string {
+export function clientKey(address = ""): string {
   const ip = address.replace(/%.*$/, ""); // the zone id
   if (isIP(ip) !== 6) return isIP(ip) === 4 ? ip : "unknown";
   const short = new URL(`http://[${ip}]`).hostname.slice(1, -1); // one spelling per address

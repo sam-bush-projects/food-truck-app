@@ -47,6 +47,7 @@ export function addSampleData(db: DatabaseSync, now: number): void {
   const sampleAccounts = "SELECT id FROM accounts WHERE email LIKE '%@sample.invalid'";
   transaction(db, () => {
     db.exec(`
+      DELETE FROM sessions WHERE account_id IN (${sampleAccounts});
       DELETE FROM stops WHERE truck_id IN
         (SELECT id FROM trucks WHERE account_id IN (${sampleAccounts}));
       DELETE FROM trucks WHERE account_id IN (${sampleAccounts});

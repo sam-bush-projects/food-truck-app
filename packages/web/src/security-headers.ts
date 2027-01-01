@@ -6,6 +6,8 @@ const SELF = ["'self'"];
 
 export const securityHeaders = secureHeaders({
   strictTransportSecurity: false,
+  // With the default, `no-referrer`, browsers send `Origin: null` on our own forms.
+  referrerPolicy: "same-origin",
   contentSecurityPolicy: {
     defaultSrc: ["'none'"],
     scriptSrc: SELF,

@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10 and 2, a public map and list of open and coming stops.
+The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2 and 3: a public map and list of open and coming stops, and owner sign-in.
 
 ## Commands
 
@@ -14,6 +14,8 @@ pnpm --filter @ai-bootstrap/web test:e2e  # starts the real server
 
 Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not committed), `HOST` (`127.0.0.1`; `dev` sets `0.0.0.0`), `PORT` (`3000`), `MAP_FILE` (default `data/map.pmtiles`, not committed; without it the page shows only the list).
 
+Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`; links use it, and posts from another origin get 403); `SMTP_URL` and `MAIL_FROM` (without `SMTP_URL` mail goes to the terminal, which an `https:` `PUBLIC_URL` refuses); `HASH_KEY` (random each start when unset, which restarts the per-network limit).
+
 ## Map
 
 | Path                      | What it is                                                              |
@@ -21,7 +23,7 @@ Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not c
 | `src/stop-state.ts`       | Domain: `stopState()`, the one rule for `planned`, `open` and `ended`.  |
 | `src/public-stops.ts`     | `publicStops()`: the only public query (approved, not ended, no email). |
 | `src/public-page.ts`      | HTML for `GET /`: the map box and the two lists, with card ids.         |
-| `src/app.ts`              | `createApp({ db, now, clientAddress?, mapFile? })`: the routes.         |
+| `src/app.ts`              | `createApp()`: the routes, from the database, clock and settings.       |
 | `src/denver-time.ts`      | How times are shown.                                                    |
 | `src/map-data.ts`         | `mapData()`: the pins as GeoJSON, for `GET /api/map`.                   |
 | `src/map-style.ts`        | `mapStyle()`: the MapLibre style, with no outside fonts or icons.       |
@@ -31,11 +33,13 @@ Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not c
 | `src/rate-limit.ts`       | `rateLimit()`: requests a minute per address: 300, map files 3,000.     |
 | `src/server.ts`           | Reads the settings and listens.                                         |
 | `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                         |
+| `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.           |
+| `src/mailer.ts`           | `smtpMailer()` and `printMail`. `network-hash.ts`: keyed address hash.  |
 | `src/sample.ts`           | `addSampleData()` and the `sample` command.                             |
 
 ## Specs
 
-- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7); AC-8 is a live procedure
+- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13); AC-8 is a live procedure
 
 ## Gotchas
 
@@ -44,4 +48,6 @@ Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not c
 - `node:sqlite` is a release candidate: keep its setup in `src/db.ts`.
 - The map libraries are served from `node_modules` by file name. An upgrade that renames or splits a file needs `src/map-routes.ts` changed.
 - Build HTML with `html` from `hono/html`, which escapes values. A truck's `link` is untrusted: only `http(s)` may become an `href`.
-- The request limit counts by socket address. Behind a tunnel or proxy every visitor can share one: the `deploy` spec must take the real address from a header it trusts.
+- The request limit counts by socket address. Behind a tunnel or proxy every visitor can share one, and with it 20 sign-in links an hour: the `deploy` spec must take the real address from a header it trusts.
+- The session cookie is `Secure`: it works on `http://localhost`, but not on a phone over plain http.
+- `Referrer-Policy` is `same-origin`: with `no-referrer`, browsers send `Origin: null` on our own forms, and each gets 403. So browse at the `PUBLIC_URL` origin, not another spelling such as `127.0.0.1` for `localhost`.

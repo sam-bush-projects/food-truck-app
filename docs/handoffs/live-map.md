@@ -164,9 +164,23 @@ Green, by `implementer`:
 
 Docs: `packages/web/AGENTS.md`; `docs/setup.md` rows for the map file and AC-8.
 
-### Slices 3 to 8, in outline
+### Slice 3: owner sign-in (AC-9 to AC-13)
 
-- **3, sign-in (390, the most likely to go over):** `auth/`, `network-hash.ts` (HMAC, `HASH_KEY`), `mailer.ts`, an Origin check on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`; a missing Origin gives 403. GET on a link shows a confirm button; only POST uses it up and creates the account.
+Planned 2027-01-01 by the main session. Aim for 400 core lines; over 600, split the confirm step and sessions (AC-10, AC-12) from asking for a link.
+
+- `db.ts`: append one migration: `sign_in_links(token_hash PRIMARY KEY, email, network_hash, created_at, used_at)` and `sessions(token_hash PRIMARY KEY, account_id, expires_at)`. `transaction()` returns what `work` returns.
+- `auth/sign-in.ts` (domain): `requestLink()`, `linkEmail()` (reads, never uses up), `confirmLink()`. Both limits count link rows of the last rolling hour, so they survive a restart; refused asks add no row, and rows over an hour old go on the next ask. It never looks at `accounts`, so the reply can't depend on one. Confirming uses the link, finds or creates the account and starts the session in one transaction.
+- `auth/session.ts` (domain): `hashToken()` (SHA-256 of a 32-byte random token), `startSession()`, `sessionAccount()`, `endSession()`. Fixed 30 days.
+- `auth/access.ts`: `sameSiteOnly(publicUrl)`, on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`. A missing Origin is 403.
+- `auth/routes.ts`, `auth/pages.ts`: plain HTML forms, no script. `GET /sign-in` (form, or "Signed in as" with a sign-out button), `POST /sign-in` (`email`), `GET /sign-in/confirm?token=` (button), `POST /sign-in/confirm` (`token`; 303 to `/sign-in`), `POST /sign-out` (303 to `/sign-in`). Errors are pages with a message: 400, 429, 503 when the mail can't be sent. They share the page's request limit and have a 10 KB body limit. The cookie is `__Host-session`.
+- `network-hash.ts`: HMAC of `clientKey()` with `HASH_KEY` (random per start when unset).
+- `mailer.ts`: `smtpMailer()` through `nodemailer` (it ships its own types). Without `SMTP_URL` the mail is printed to the terminal, and `server.ts` refuses to start if `PUBLIC_URL` is `https:`.
+- `security-headers.ts`: `Referrer-Policy: same-origin`. With `no-referrer`, browsers send `Origin: null` on our own forms, and every one would get 403.
+- `createApp` gains optional `publicUrl`, `sendMail`, `hashKey`.
+- No link to `/sign-in` from the public page yet: slice 4 adds it, with something to do after signing in.
+
+### Slices 4 to 8, in outline
+
 - **4, sign-up and approval (330):** `truck.ts`, `truck-routes.ts`, `owner-page.ts`, `approval-page.ts`, `ADMIN_EMAIL`. Also test that HTML in a truck name is escaped.
 - **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing. The page shows only the weekday: add the date to stops a week or more ahead.
 - **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
@@ -198,8 +212,8 @@ No data, guide or survey behind these; they are judgment.
 | 1   | merged      | claude/project-thread-66utcv | 19  |
 | 9   | merged      | claude/project-thread-66utcv | 21  |
 | 10  | merged      | claude/project-thread-dmia0u | 24  |
-| 2   | in review   | claude/project-thread-dmia0u | 35  |
-| 3   | not started |                              |     |
+| 2   | merged      | claude/project-thread-dmia0u | 35  |
+| 3   | in review   | claude/project-thread-72aid5 |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
 | 6   | not started |                              |     |
@@ -208,9 +222,9 @@ No data, guide or survey behind these; they are judgment.
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-dmia0u, uncommitted none, last `pnpm check` passed, next action merge slice 2 (PR 35, CI fix round 1: a CodeQL alert in a test), then slice 3; follow-ups: refresh an open page, spread pins at one place, AC-8 after merge.
+Now: branch claude/project-thread-72aid5, uncommitted none, last `pnpm check` passed, next action merge slice 3, then slice 4; follow-ups: link the public page to `/sign-in` (slice 4), refresh an open page, spread pins at one place, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
@@ -219,4 +233,4 @@ Follow-ups from slice 2, for a slice that touches the page (6 at the latest):
 - A page left open never refreshes, so a pin stays after its stop has ended. This breaks the promise "if a pin is there, the truck is there". Refresh the list and the pins together.
 - Trucks at the same place share one spot, so their pins cover each other, open ones on top. The list shows them all.
 
-Lessons: the project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.
+Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal. The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.
