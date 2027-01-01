@@ -1,9 +1,11 @@
 // `/schedule`: an owner's own stops.
 import type { DatabaseSync } from "node:sqlite";
 import type { Context, Hono, MiddlewareHandler } from "hono";
+import { html } from "hono/html";
 import { requireAccount } from "./auth/access.ts";
-import { messagePage } from "./auth/pages.ts";
+import { page } from "./auth/pages.ts";
 import { privatePages } from "./auth/routes.ts";
+import { ACTIONS, tap } from "./check-in.ts";
 import { changePage, schedulePage, typedStop } from "./schedule-page.ts";
 import { cancelStop, ownStop, saveStop, truckStops, type TypedStop } from "./schedule.ts";
 import { accountTruck } from "./truck.ts";
@@ -18,7 +20,11 @@ async function typedFields(c: Context): Promise<TypedStop> {
   return { place, lat, lon, start: text("start"), end: text("end") };
 }
 
-const noStop = (c: Context) => c.html(messagePage("You have no such stop."), 404);
+const noStop = (c: Context) => {
+  const back = html`<p>You have no such stop.</p>
+    <p><a href="/schedule">Back to my schedule</a></p>`;
+  return c.html(page(back, "My schedule"), 404);
+};
 
 export function addScheduleRoutes(app: Hono, { db, now, limit }: Deps): void {
   privatePages(app, limit, ["/schedule/*"]);
@@ -57,6 +63,18 @@ export function addScheduleRoutes(app: Hono, { db, now, limit }: Deps): void {
     if (!wrong) return noStop(c);
     return wrong.length ? c.html(changePage(id, typed, wrong), 400) : c.redirect("/schedule", 303);
   });
+
+  for (const action of ACTIONS) {
+    app.post(`/schedule/:id/${action}`, owner, withTruck, async (c) => {
+      const body: Record<string, unknown> = await c.req.parseBody().catch(() => ({}));
+      const [id, time] = [Number(c.req.param("id")), now()];
+      const refused = tap(db, c.var.truckId, id, action, time, Number(body["end"]));
+      if (!refused) return noStop(c);
+      if (!refused.length) return c.redirect("/schedule", 303);
+      const stops = truckStops(db, c.var.truckId, time);
+      return c.html(schedulePage(stops, time, undefined, [], refused), 400);
+    });
+  }
 
   app.post("/schedule/:id/cancel", owner, withTruck, (c) =>
     cancelStop(db, c.var.truckId, Number(c.req.param("id")), now())

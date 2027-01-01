@@ -4,6 +4,8 @@ const inDenver = (options: Intl.DateTimeFormatOptions) =>
 export const weekday = inDenver({ weekday: "short" });
 export const clock = inDenver({ hour: "numeric", minute: "2-digit" });
 
+export const backSoon = (until: number) => `Back soon, about ${clock.format(until)}`;
+
 const dated = inDenver({ weekday: "short", month: "short", day: "numeric" });
 
 /** "Wed", or "Wed, May 19" over 6 days ahead, so that a weekday alone means the next one. */

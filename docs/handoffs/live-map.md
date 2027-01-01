@@ -228,9 +228,16 @@ Red, by `test-writer`: `schedule.test.ts` (the map above; AC-18 covers each reas
 
 Docs: `packages/web/AGENTS.md`.
 
-### Slices 6 to 8, in outline
+### Slice 6: check-in and the other one-tap buttons (AC-22 to AC-25)
 
-- **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
+Planned and built 2027-01-01 by the main session. The rules for each button are in `check-in.ts` and the spec's Decisions. The refresh of an open page ships here: without it a check-in or a leave never reaches it.
+
+- `POST /schedule/:id/<action>`: 303 to `/schedule`, or 400 with the schedule and the reason at its top; 404 when `truckStops()` doesn't list the stop. `taps()` decides both the buttons shown and the taps accepted.
+- A left stop has the state `ended`, but `truckStops()` lists it until its end.
+- `refresh()` in `public/map.js` changes the list and the pins together, or neither and shows `#stale`.
+
+### Slices 7 and 8, in outline
+
 - **7, "Not here" (330):** `not-here.ts`, `not-here-routes.ts`; `stop-state.ts` gains `askedAt`. A report is new only if its cookie and its network hash are both new. An hourly timer deletes old reports.
 - **8, weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
 
@@ -263,22 +270,21 @@ No data, guide or survey behind these; they are judgment.
 | 3   | merged      | claude/project-thread-72aid5 | 36  |
 | 4   | merged      | claude/project-thread-gcgbqp | 37  |
 | 5   | merged      | claude/project-thread-izub8y | 38  |
-| 11  | in review   | claude/project-thread-izub8y |     |
-| 6   | not started |                              |     |
+| 11  | merged      | claude/project-thread-izub8y | 39  |
+| 6   | in review   | claude/project-thread-fsfivz |     |
 | 7   | not started |                              |     |
 | 8   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 6 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 7 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-izub8y, uncommitted none, last `pnpm check` passed, next action merge slice 11, then slice 6; follow-ups: a cancel tapped by mistake, choosing a stop's point without tapping, tell the approver about new trucks, refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
+Now: branch claude/project-thread-fsfivz, uncommitted none, last `pnpm check` passed, next action merge slice 6, then slice 7; follow-ups: choosing a stop's point without tapping (slice 8), ended stops read on every request, tell the approver about new trucks, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
-Follow-ups from slice 2, for a slice that touches the page (6 at the latest):
+Follow-up from slice 2:
 
-- A page left open never refreshes, so a pin stays after its stop has ended. This breaks the promise "if a pin is there, the truck is there". Refresh the list and the pins together.
 - Trucks at the same place share one spot, so their pins cover each other, open ones on top. The list shows them all.
 
 Follow-ups from slice 3:
@@ -295,9 +301,10 @@ Follow-ups from slice 5:
 - The owner's map needs a tap: with only a keyboard or a screen reader there is no way to set the point once the map has loaded, because the two fields are hidden.
 - No automated test runs the map in a real browser. Slice 5 was tried by hand in Chromium, at phone size, with the real map file.
 
-Follow-ups from slice 11, for slice 6, which adds more one-tap buttons to this page:
+Follow-ups from slice 6:
 
-- "Cancel" works on one tap and can't be undone on the site. On an open stop a wrong tap takes the pin down. Ask first, or allow putting it back, as AC-23 does for "We've left".
-- The 404 for a stop uses `messagePage()`, which is headed "Sign in" and links there. A link to `/schedule` would help more.
+- `truckStops()` and `publicStops()` read every past stop, and open pages now ask each minute. Leave ended ones out in the SQL.
+- Each open page makes 2 of the 300 requests a minute its network address has. The `deploy` spec must supply the real address, or about 150 open pages use them all.
+- No automated test covers the timer and the "Copy" button. Both were tried by hand in Chromium, at phone size.
 
 Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). A page that lets the owner choose a point uses the picker in `public/map.js`. In a cloud container, install Node 26 first (`nvm install 26`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.

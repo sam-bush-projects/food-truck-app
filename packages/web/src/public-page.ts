@@ -1,5 +1,5 @@
 import { html } from "hono/html";
-import { times } from "./denver-time.ts";
+import { backSoon, times } from "./denver-time.ts";
 import type { PublicStop } from "./public-stops.ts";
 import { isLate } from "./stop-state.ts";
 
@@ -7,6 +7,7 @@ export const SITE_NAME = "Food Truck Map";
 
 function tag(stop: PublicStop, now: number) {
   if (stop.state === "open") return html`<p class="tag open">Open</p>`;
+  if (stop.backSoonUntil) return html`<p class="tag">${backSoon(stop.backSoonUntil)}</p>`;
   return isLate(stop, now) ? html`<p class="tag">Not here yet</p>` : "";
 }
 
@@ -130,8 +131,11 @@ export const STYLE = html`<style>
     text-align: center;
     text-decoration: none;
   }
-  .pin.open {
+  .pin.open,
+  .pin.back-soon {
     z-index: 1; /* never under a planned stop at the same place */
+  }
+  .pin.open {
     background: #00705f;
     color: #fff;
   }
@@ -146,7 +150,7 @@ export const MAP_ASSETS = html`<link rel="stylesheet" href="/vendor/maplibre-gl.
   <script type="module" src="/map.js"></script>`;
 
 export function publicPage(stops: PublicStop[], now: number) {
-  const open = stops.filter((stop) => stop.state === "open");
+  const open = stops.filter((stop) => stop.state !== "planned");
   const later = stops.filter((stop) => stop.state === "planned");
   return html`<!doctype html>
     <html lang="en">
@@ -164,8 +168,13 @@ export function publicPage(stops: PublicStop[], now: number) {
         <main>
           <div id="map" hidden></div>
           <p id="map-note" class="card">The map is unavailable. The list shows every stop.</p>
-          ${section("open", "Open now", "No trucks are open right now.", open, now)}
-          ${section("later", "Coming later", "No stops are planned yet.", later, now)}
+          <p id="stale" class="card" hidden>
+            This page may be out of date: we can't reach the site.
+          </p>
+          <div id="stops">
+            ${section("open", "Open now", "No trucks are open right now.", open, now)}
+            ${section("later", "Coming later", "No stops are planned yet.", later, now)}
+          </div>
           <p class="card">Own a truck? <a href="/sign-in">Sign in</a></p>
         </main>
       </body>

@@ -1,6 +1,6 @@
 // Draws the public map, or the owner's map for choosing a point. If anything fails before it
-// loads, the page works without it.
-/* global document, pmtiles */
+// loads, the page works without it. Also keeps an open page up to date and copies the owner's post.
+/* global document, pmtiles, DOMParser */
 
 const UNAVAILABLE = "The map is unavailable. The list shows every stop.";
 
@@ -52,18 +52,56 @@ async function loadMap(/** @type {any} */ page, /** @type {any} */ ready) {
   }
 }
 
-/** The public map, with a pin for each stop. */
+/**
+ * The public map, with a pin for each stop. Returns the function that takes newer pin data,
+ * which does nothing without a map.
+ */
 export async function startMap(/** @type {any} */ { createPin, ...page }) {
+  let setPins = /** @type {(data: any) => void} */ (() => {});
   const pins = (
     /** @type {any} */ map,
     /** @type {any} */ { Marker },
-    /** @type {any[]} */ [data],
+    /** @type {any[]} */ [first],
   ) => {
-    for (const { geometry, properties } of data.features) {
-      new Marker({ element: createPin(properties) }).setLngLat(geometry.coordinates).addTo(map);
-    }
+    let drawn = "";
+    /** @type {any[]} */
+    let markers = [];
+    const draw = (/** @type {any} */ data) => {
+      if (drawn === JSON.stringify(data)) return;
+      drawn = JSON.stringify(data);
+      for (const marker of markers) marker.remove();
+      markers = data.features.map((/** @type {any} */ { geometry, properties }) =>
+        new Marker({ element: createPin(properties) }).setLngLat(geometry.coordinates).addTo(map),
+      );
+    };
+    draw(first);
+    setPins = draw;
   };
   await loadMap({ ...page, paths: ["/api/map"], unavailable: UNAVAILABLE }, pins);
+  return setPins;
+}
+
+/** Brings the lists and the pins up to date together, or changes neither and says so. */
+export async function refresh(/** @type {any} */ { fetch, parse, list, stale, setPins }) {
+  const get = async (/** @type {string} */ path) => {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return response;
+  };
+  try {
+    const [text, data] = await Promise.all([
+      get("/").then((response) => response.text()),
+      get("/api/map").then((response) => response.json()),
+    ]);
+    const { innerHTML } = parse(text);
+    // Left alone when nothing changed, so that a reader's place isn't lost.
+    if (list.innerHTML !== innerHTML) list.innerHTML = innerHTML;
+    setPins(data);
+    stale.hidden = true;
+  } catch (error) {
+    console.error(error);
+    stale.hidden = false;
+  }
 }
 
 /** The owner's map: a tap sets one pin and fills `lat` and `lon`, which `fields` then hides. */
@@ -105,7 +143,37 @@ if (typeof document !== "undefined") {
   };
   const fields = byId("point"); // only the schedule pages have it
   if (fields) startPicker({ ...page, fields, lat: byId("lat"), lon: byId("lon") });
-  else {
-    startMap({ ...page, createPin: (/** @type {any} */ stop) => createPin(document, stop) });
+  const list = byId("stops"); // only the public page has it
+  if (list) {
+    const map = startMap({
+      ...page,
+      createPin: (/** @type {any} */ stop) => createPin(document, stop),
+    });
+    const update = () => {
+      if (document.visibilityState !== "visible") return;
+      refresh({
+        // Given up on before the next one starts.
+        fetch: (/** @type {string} */ path) => fetch(path, { signal: AbortSignal.timeout(30_000) }),
+        parse: (/** @type {string} */ text) =>
+          new DOMParser().parseFromString(text, "text/html").getElementById("stops"),
+        list,
+        stale: byId("stale"),
+        setPins: (/** @type {any} */ data) => map.then((setPins) => setPins(data)),
+      });
+    };
+    setInterval(update, 60_000);
+    document.addEventListener("visibilitychange", update);
+  }
+  for (const button of document.querySelectorAll("button")) {
+    const text = /** @type {any} */ (byId(button.dataset["copy"] ?? ""));
+    // Browsers offer the clipboard only over HTTPS and on localhost.
+    if (!text || !navigator.clipboard) continue;
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      navigator.clipboard.writeText(text.value).then(
+        () => (button.textContent = "Copied"),
+        () => text.select(),
+      );
+    });
   }
 }
