@@ -33,7 +33,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 
 - **Route:** visitor → Cloudflare (HTTPS) → the existing tunnel → the cluster's ingress → the site. No router port opens, and DNS shows Cloudflare's addresses.
 - **Nothing private in this public repository.** It holds no home address, internal IP or host name, key or personal email. Those are in Kubernetes Secrets, GitHub's `production` environment, or the product owner's own notes.
-- **Image:** `ghcr.io/sam-bush-projects/food-truck-app`, tagged with the commit. It holds the map file, downloaded while building from a release of this repository and checked against a SHA-256 written in the `Dockerfile`. It runs as a user that isn't root.
+- **Image:** `ghcr.io/sam-bush-projects/food-truck-app`, tagged with the commit. It holds the map file, which is kept in this repository. It runs as a user that isn't root.
 - **One copy.** SQLite on one volume, so the old copy stops before the new one starts. Each release takes the site offline for some seconds. The server stops within 5 seconds of being told to.
 - **Visitor address:** a new setting, `CLIENT_IP_HEADER`, names the header to read. On the cluster it is `CF-Connecting-IP`. Unset, the socket's address counts, as today. Set but missing or invalid in a request, all such visitors share one count. Only the ingress may connect to the site, so the internet can't forge it. A device on the home network could.
 - **Health:** `GET /healthz` returns 200 when the database answers, and 503 when it doesn't. It isn't counted in the request limits.

@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
+The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slice 1: a container image, `GET /healthz`, a clean stop). Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
 
 ## Commands
 
@@ -9,10 +9,13 @@ pnpm --filter @ai-bootstrap/web sample    # replace the sample trucks (times rel
 pnpm --filter @ai-bootstrap/web dev       # serve port 3000 on all interfaces (for a phone), restarting on changes
 pnpm --filter @ai-bootstrap/web start     # serve without watching
 pnpm --filter @ai-bootstrap/web test      # unit tests (also run by pnpm check)
-pnpm --filter @ai-bootstrap/web test:e2e  # starts the real server
+pnpm --filter @ai-bootstrap/web test:e2e  # starts the real server; builds and runs the image (needs Docker)
+docker build --file packages/web/Dockerfile --tag food-truck-app .  # from the repository root
 ```
 
-Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not committed), `HOST` (`127.0.0.1`; `dev` sets `0.0.0.0`), `PORT` (`3000`), `MAP_FILE` (default `data/map.pmtiles`, not committed; without it the page shows only the list).
+Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not committed), `HOST` (`127.0.0.1`; `dev` sets `0.0.0.0`), `PORT` (`3000`), `MAP_FILE` (default `map/map.pmtiles`, the committed map of the launch area; if the file is missing the page shows only the list).
+
+`test:e2e` uses an image already built if `IMAGE` names it. The image listens on port 3000 and keeps the database in `/data`, as user 1000. `.github/workflows/release.yml` tests it and, from `main`, publishes it to `ghcr.io/sam-bush-projects/food-truck-app`, tagged with the commit.
 
 Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`; links use it, and posts from another origin get 403); `SMTP_URL` and `MAIL_FROM` (without `SMTP_URL` mail goes to the terminal, which an `https:` `PUBLIC_URL` refuses); `HASH_KEY` (random each start when unset, which restarts the per-network limit).
 
@@ -33,7 +36,8 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `public/map.js`           | Browser script: pins, point picker, refresh, copy button.                                       |
 | `src/security-headers.ts` | The Content-Security-Policy: this site only.                                                    |
 | `src/rate-limit.ts`       | `rateLimit()`: requests a minute per address: 300, map files 3,000.                             |
-| `src/server.ts`           | Reads the settings and listens.                                                                 |
+| `src/server.ts`           | Reads the settings, listens, and stops cleanly on `SIGTERM`.                                    |
+| `Dockerfile`              | The image; `Dockerfile.dockerignore` lists what goes in.                                        |
 | `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                                                 |
 | `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.                                   |
 | `src/truck.ts`            | Domain: sign-up field rules and approval. Writes a truck's status.                              |
@@ -51,9 +55,11 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 ## Specs
 
 - `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/repeat.test.ts` (AC-20, AC-21), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
+- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3)
 
 ## Gotchas
 
+- A new folder that the server reads needs a `COPY` in `Dockerfile` and a `!` line in `Dockerfile.dockerignore`.
 - A cancelled stop stays in the table with `cancelled_at` set: every stop query must leave it out.
 - Each weekly date is an ordinary stop with `repeat_id` and `repeat_date`, which stays when the date is moved. A cancelled date's row keeps `topUp()` from adding it again: never delete it.
 - A left stop (`left_at`) is `ended` to customers, but stays on the owner's schedule until its end, and `overlapping()` leaves it out, except for `topUp()`: a skipped date mustn't appear when the owner leaves.
