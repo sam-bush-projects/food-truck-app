@@ -1,4 +1,4 @@
-// The golden slice's own test (role `test` in the AGENTS.md Golden slice section).
+// The test of the template's example slice, docs/examples/golden-slice/.
 // It proves slice 1 of docs/examples/sliced-feature-spec.md: the bulk-discount rule
 // in the domain module, and the pricing handler that calls it.
 import { describe, expect, it } from "vitest";
