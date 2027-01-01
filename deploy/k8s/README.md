@@ -1,0 +1,88 @@
+# Running the site on the cluster
+
+The site runs at https://trucks.samuelbush.me: visitor → Cloudflare → tunnel → Traefik → one pod, with its database on one volume. Spec: [`docs/specs/deploy.md`](../../docs/specs/deploy.md). "Computer" means one with `kubectl` pointed at the cluster. Run its commands from the repository root, on the latest `main`.
+
+**Warning:** `kubectl delete -k deploy/k8s`, or deleting the namespace or the volume claim, deletes all the site's data. To take the site offline, use `kubectl -n food-truck-map scale deploy/food-truck-map --replicas=0`.
+
+## Set up, in this order
+
+### 1. Namespace (Computer)
+
+```bash
+kubectl apply -f deploy/k8s/namespace.yaml
+kubectl get storageclass
+```
+
+One class must be marked `(default)`, on local disk or block storage. SQLite's locking is unsafe on NFS. With no default, stop here: the volume claim would stay `Pending`.
+
+### 2. Mail key (Phone or computer)
+
+In Resend, create an API key with the permission "Sending access", limited to the domain `alerts.samuelbush.me` (already verified). Resend shows it once.
+
+### 3. Secret (Computer)
+
+Make a file that only you can read, outside the repository, and open it.
+
+```bash
+install -m 600 /dev/null "$HOME/food-truck-map.env"
+nano "$HOME/food-truck-map.env"
+```
+
+It holds these four lines, with no quotes around the values. `HASH_KEY` is the output of `openssl rand -hex 32`; `ADMIN_EMAIL` is the address you sign in with.
+
+```ini
+SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465
+MAIL_FROM=Food Truck Map <trucks@alerts.samuelbush.me>
+HASH_KEY=<random value>
+ADMIN_EMAIL=<your address>
+```
+
+Create the Secret with the command below, then delete the file or keep it somewhere safe. To change a value later, run it again, then restart the site with the command in step 6.
+
+```bash
+kubectl create secret generic food-truck-map -n food-truck-map \
+  --from-env-file="$HOME/food-truck-map.env" --dry-run=client -o yaml | kubectl apply -f -
+```
+
+### 4. Apply (Computer)
+
+```bash
+kubectl apply -k deploy/k8s
+kubectl -n food-truck-map rollout status deploy/food-truck-map
+```
+
+If it doesn't finish, run `kubectl -n food-truck-map get pods,pvc`, then `kubectl -n food-truck-map logs deploy/food-truck-map`. A refused start names the setting.
+
+### 5. Public address (Phone or computer)
+
+Do this last, so that the address never shows an error page. In the Cloudflare dashboard: Networking → Tunnels → the tunnel that serves `samuelbush.me` → Routes → Add route → Published application. Enter the subdomain `trucks`, the domain `samuelbush.me`, and the same Service URL as the `samuelbush.me` route. Cloudflare creates the DNS record; keep it proxied. Bot Fight Mode is off and must stay off: it challenges the uptime check.
+
+### 6. Check the site (AC-10)
+
+Until the site has backups and a privacy page (slice 4 of the spec), invite no truck owner.
+
+1. On a phone, with Wi-Fi off, open https://trucks.samuelbush.me. The map shows streets.
+2. Ask for a sign-in link with your `ADMIN_EMAIL` address. The email arrives, and its link signs you in.
+3. Sign up a test truck, and approve it at https://trucks.samuelbush.me/approvals.
+4. Post a stop that starts now, and check in.
+5. On the computer, run the command below. On the phone, the stop must still be there; end it afterwards, as it is public.
+
+```bash
+kubectl -n food-truck-map rollout restart deploy/food-truck-map
+```
+
+### 7. Uptime check (Phone or computer)
+
+In a free UptimeRobot account, add an HTTP(s) monitor for `https://trucks.samuelbush.me/healthz`, every 5 minutes, with the email alert on.
+
+Then check it (AC-11), on the computer: take the site down, wait for the email that says so (within 15 minutes), then bring it back. Another email must say it is up. Record the results of AC-10 and AC-11 in the spec, under "Live procedure results".
+
+```bash
+kubectl -n food-truck-map scale deploy/food-truck-map --replicas=0
+# After the first email:
+kubectl -n food-truck-map scale deploy/food-truck-map --replicas=1
+```
+
+## New version and rollback (Computer)
+
+By hand until slice 5 of the spec adds releases: through a pull request, change the image tag in `site.yaml` to a commit whose `release` workflow run on `main` is green. After the merge, apply it on the computer, as in [step 4](#4-apply-computer). After slice 5, applying these files by hand can put an older image back. To roll back, run `kubectl -n food-truck-map rollout undo deploy/food-truck-map`, then put the old tag in `site.yaml` too, or the next apply brings the bad version back.

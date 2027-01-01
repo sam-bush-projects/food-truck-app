@@ -220,6 +220,10 @@ describe("deploy", () => {
     expect(output).toContain("SMTP_URL");
   });
 
+  it("AC-6: with https, an unset SMTP_URL stops the start, and is named", () => {
+    expect(refusal({ SMTP_URL: undefined })).toContain("SMTP_URL");
+  });
+
   it("AC-6: a CLIENT_IP_HEADER that is no header name stops the start, named but not shown", () => {
     const value = "Bad Header: 7b2e";
     const output = refusal({ CLIENT_IP_HEADER: value });

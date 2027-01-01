@@ -1,0 +1,83 @@
+# The site: one copy, its database on one volume. Setup: README.md. Spec: docs/specs/deploy.md
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: food-truck-map
+  namespace: food-truck-map
+  labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+spec:
+  # The cluster's default storage class. It must not be NFS: see README.md.
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: food-truck-map
+  namespace: food-truck-map
+  labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+spec:
+  replicas: 1
+  # SQLite allows one server, so the old pod stops before the new one starts.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: site
+          image: ghcr.io/sam-bush-projects/food-truck-app:6ac449676c748be7bddf5d51cdb03c8f06317c7b
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+          env:
+            - { name: PUBLIC_URL, value: "https://trucks.samuelbush.me" }
+            - { name: CLIENT_IP_HEADER, value: "CF-Connecting-IP" }
+            - name: SMTP_URL
+              valueFrom: { secretKeyRef: { name: food-truck-map, key: SMTP_URL } }
+            - name: MAIL_FROM
+              valueFrom: { secretKeyRef: { name: food-truck-map, key: MAIL_FROM } }
+            - name: HASH_KEY
+              valueFrom: { secretKeyRef: { name: food-truck-map, key: HASH_KEY } }
+            - name: ADMIN_EMAIL
+              valueFrom: { secretKeyRef: { name: food-truck-map, key: ADMIN_EMAIL } }
+          ports: [{ name: http, containerPort: 3000 }]
+          readinessProbe: { httpGet: { path: /healthz, port: http } }
+          livenessProbe: { httpGet: { path: /healthz, port: http } }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 384Mi } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: food-truck-map } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: food-truck-map
+  namespace: food-truck-map
+  labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+spec:
+  selector: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+# Cloudflare holds the certificate and the tunnel connects to Traefik, so there is no tls section.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: food-truck-map
+  namespace: food-truck-map
+  labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site }
+spec:
+  rules:
+    - host: trucks.samuelbush.me
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: food-truck-map, port: { name: http } } }

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: food-truck-map
+  labels:
+    app.kubernetes.io/name: food-truck-map
+    app.kubernetes.io/component: site
+    # No pod may run as root or take over its node.
+    pod-security.kubernetes.io/enforce: restricted
