@@ -6,7 +6,7 @@ export const clock = inDenver({ hour: "numeric", minute: "2-digit" });
 
 export const backSoon = (until: number) => `Back soon, about ${clock.format(until)}`;
 
-const dated = inDenver({ weekday: "short", month: "short", day: "numeric" });
+export const dated = inDenver({ weekday: "short", month: "short", day: "numeric" });
 
 /** "Wed", or "Wed, May 19" over 6 days ahead, so that a weekday alone means the next one. */
 export const day = (time: number, now: number) =>
@@ -39,3 +39,7 @@ export const toDenver = (time: number) =>
     .toZonedDateTimeISO("America/Denver")
     .toPlainDateTime()
     .toString({ smallestUnit: "minute" });
+
+/** The same local time, whole weeks later: 17:00 stays 17:00 across a clock change. */
+export const weeksLater = (local: string, weeks: number) =>
+  Temporal.PlainDateTime.from(local).add({ weeks }).toString({ smallestUnit: "minute" });

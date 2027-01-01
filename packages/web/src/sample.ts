@@ -50,6 +50,8 @@ export function addSampleData(db: DatabaseSync, now: number): void {
       DELETE FROM sessions WHERE account_id IN (${sampleAccounts});
       DELETE FROM stops WHERE truck_id IN
         (SELECT id FROM trucks WHERE account_id IN (${sampleAccounts}));
+      DELETE FROM repeats WHERE truck_id IN
+        (SELECT id FROM trucks WHERE account_id IN (${sampleAccounts}));
       DELETE FROM trucks WHERE account_id IN (${sampleAccounts});
       DELETE FROM accounts WHERE id IN (${sampleAccounts});
     `);

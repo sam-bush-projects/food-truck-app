@@ -112,4 +112,16 @@ describe("live-map", () => {
     const left = db.prepare("SELECT visitor_hash FROM not_here_reports");
     await expect.poll(() => left.all().map((row) => row["visitor_hash"])).toEqual(["new"]);
   });
+
+  it("AC-20: starting the server adds a weekly stop's coming dates", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "live-map-"));
+    dirs.push(dir);
+    const path = join(dir, "food-truck-map.db");
+    const db = openDatabase(path);
+    db.exec(`INSERT INTO accounts VALUES (1, 'a@sample.invalid');
+      INSERT INTO trucks VALUES (1, 1, 'A', 'B', '', 'approved');
+      INSERT INTO repeats VALUES (1, 1, 'C', 40.23, -111.66, '2027-01-06T17:00', '2027-01-06T20:00', NULL)`);
+    await start({ ...cleanEnv(), DATABASE_PATH: path, HOST: "127.0.0.1", PORT: "0" });
+    await expect.poll(() => db.prepare("SELECT id FROM stops").all()).toHaveLength(4);
+  });
 });

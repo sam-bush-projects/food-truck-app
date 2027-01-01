@@ -260,9 +260,32 @@ Planned 2027-01-01 by the main session, from the outline. Aim for 400 core lines
 
 Red, by `test-writer`: `not-here.test.ts` (AC-26 to AC-29, through the routes; a planned, `back-soon`, ended or unapproved stop is 404 and stores nothing; another Origin 403; the migration's raw rows hold no address and no cookie), two lines in `stop-state.test.ts` for the 10 minutes, `refresh` with a `path` in `map-fallback.test.ts`, and in `server.e2e.test.ts` that starting the server deletes an old report (AC-29).
 
-### Slice 8, in outline
+### Slice 8: weekly repeats (AC-20, AC-21)
 
-- **Weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
+Planned 2027-01-01 by the main session, from the outline. Aim for 400 core lines, tests and docs included; the tests get at most 170. Each date is an ordinary stop row, so check-in, change, cancel and reports work on it unchanged.
+
+- `db.ts`: append a migration. `repeats(id, truck_id REFERENCES trucks (id), place, lat, lon, starts TEXT, ends TEXT, last_date TEXT)`: the first date's times as `datetime-local` values in Denver, and the last date once stopped. `stops` gains `repeat_id REFERENCES repeats (id)` and `repeat_date TEXT` (the date's own `YYYY-MM-DD`, which stays when the owner moves that stop), with a unique index on both. `addStop()` takes an optional `repeat: { id, date }`.
+- `denver-time.ts`: `weeksLater(local, weeks)`: the same local time, whole weeks later (`Temporal.PlainDateTime`). So 17:00 stays 17:00 across a clock change.
+- `repeat.ts` (domain):
+  - `saveRepeat(db, truckId, typed, now): string[]`: the rules of a single stop (export `check()` from `schedule.ts` as `checkStop()`), then the other 3 dates must not overlap a stop either: "Start: on Wed, May 26 this overlaps your stop at Mill." Anything wrong: 400 and nothing saved. All in one `transaction()`.
+  - `topUp(db, now, truckId?): Skipped[]`: for each repeat (of one truck, or all), the next 4 dates are the first 4 whose end is ahead and that aren't after `last_date`. A date with no row gets one, unless it overlaps (a left stop counts here, because it can be put back): then it is skipped, returned as `{ startsAt, place, other }`, and tried again next time. A cancelled date has its row, so it never comes back, and no fifth date replaces it. Opens a transaction only when a date is missing.
+  - `stopRepeat(db, truckId, id, now): boolean`: `id` is a stop from `truckStops()`, else `false`. Sets `last_date` to that stop's `repeat_date` and cancels the repeat's rows with a later `repeat_date` that aren't checked in. That stop stays. On a stop that isn't repeating: changes nothing, `true`.
+- `hourly.ts`: `hourly(what, run)`: now and each hour, a failure is logged and tried again; moved out of `not-here.ts`. `deleteReportsHourly()` keeps its signature. `server.ts` also runs `topUp()` hourly.
+- `schedule.ts`: `OwnStop` gains `repeats: boolean`: the stop belongs to a repeat that goes on after it.
+- `schedule-routes.ts`: every view of `/schedule` calls `topUp()` for the truck first and shows what it skipped. `POST /schedule` with `repeat=weekly` calls `saveRepeat()`. `POST /schedule/:id/stop-repeat`: 303 to `/schedule`, or 404 like the other `:id` routes.
+- `schedule-page.ts`: a checkbox "Repeat every week" (`name="repeat"`, `value="weekly"`) on the new-stop form only, which stays ticked after a 400. On a stop with `repeats`: "Repeats every week", and a "Stop repeating" that asks first, like "Cancel": "This date stays. Every later date goes." On the change form of a stop from a repeat: "This changes only this date." A skipped date, above the list: "Wed, Jun 9: your weekly stop at Library Lot wasn't added, because it overlaps your stop at Mill."
+- `sample.ts`: delete the sample trucks' repeats too, or the foreign key stops the command.
+- **Choosing the point without a tap** (slice 5's follow-up, planned for this slice because it is the same form): `startPicker()` takes an optional `typeButton`. When the map loads, the fields hide as now and the button "Type the latitude and longitude" shows. Clicking it shows the fields, hides the button and moves the focus to `lat`; a `change` in the fields moves the pin.
+
+Red, by `test-writer`, in `repeat.test.ts` with the helpers of `test/helpers/owner.ts`:
+
+- AC-20: a stop posted with `repeat=weekly` for Wed 2027-10-27 17:00 to 20:00 lists 4 dates, across 7 November: the rows' times are 17:00 and 20:00 in Denver (`-06:00`, then `-07:00`), and the same in spring (14 March). A week later the schedule shows the next date, and never a date twice. Without the box, one stop. The checkbox is there, and stays ticked after a 400.
+- AC-20: an overlap on a later date of the first 4 gives 400, names the date and the other stop, and saves nothing; a bad field gives the same message as for a single stop. A date that overlaps later on is skipped, the schedule says so, and it is added once the other stop is cancelled.
+- AC-20: `topUp()` without a truck adds dates for every truck, which shows in `GET /api/stops`.
+- AC-21: cancelling the 2nd date removes only it, and it doesn't come back on later reads. Stopping the repeat on the 2nd date keeps the first two and removes the rest, for customers too, also after weeks; another truck's repeat is untouched. A moved date stays moved after a read. Another truck's stop, or an unknown one, gives 404 on `/stop-repeat`; signed out 401.
+- AC-17, in `schedule.test.ts`: the picker's `typeButton` (shown once the map loads; a click shows the fields; a typed point moves the pin).
+
+Docs: `packages/web/AGENTS.md`; the spec's Decisions.
 
 ### Answers to the plan's questions
 
@@ -284,25 +307,25 @@ No data, guide or survey behind these; they are judgment.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | claude/project-thread-66utcv | 19  |
-| 9   | merged      | claude/project-thread-66utcv | 21  |
-| 10  | merged      | claude/project-thread-dmia0u | 24  |
-| 2   | merged      | claude/project-thread-dmia0u | 35  |
-| 3   | merged      | claude/project-thread-72aid5 | 36  |
-| 4   | merged      | claude/project-thread-gcgbqp | 37  |
-| 5   | merged      | claude/project-thread-izub8y | 38  |
-| 11  | merged      | claude/project-thread-izub8y | 39  |
-| 6   | merged      | claude/project-thread-fsfivz | 40  |
-| 7   | in review   | claude/project-thread-16b7qo |     |
-| 8   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-66utcv | 19  |
+| 9   | merged    | claude/project-thread-66utcv | 21  |
+| 10  | merged    | claude/project-thread-dmia0u | 24  |
+| 2   | merged    | claude/project-thread-dmia0u | 35  |
+| 3   | merged    | claude/project-thread-72aid5 | 36  |
+| 4   | merged    | claude/project-thread-gcgbqp | 37  |
+| 5   | merged    | claude/project-thread-izub8y | 38  |
+| 11  | merged    | claude/project-thread-izub8y | 39  |
+| 6   | merged    | claude/project-thread-fsfivz | 40  |
+| 7   | merged    | claude/project-thread-16b7qo | 41  |
+| 8   | in review | claude/project-thread-3kjggr |     |
 
 ## Next session
 
-Start line: `Build slice 8 of docs/specs/live-map.md`, in a new session from latest main.
+Every slice is built. Start line: `Close docs/specs/live-map.md`, in a new session from latest main, once a human has run AC-8.
 
-Now: branch claude/project-thread-16b7qo, uncommitted none, last `pnpm check` passed, next action merge slice 7, then slice 8, the last; follow-ups: choosing a stop's point without tapping (slice 8), ended stops read on every request, tell the approver about new trucks, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, one copy of the cookie flags, mail over TLS, the visitor's real address and a set `HASH_KEY` in the `deploy` spec, AC-8 after merge.
+Now: branch claude/project-thread-3kjggr, uncommitted none, last `pnpm check` passed, next action merge slice 8, then close the spec: mark slice 8 merged, record AC-8 in the spec, set it to `implemented`, move the lessons and follow-ups below and delete this file; follow-ups: ended stops read on every request (weekly repeats add rows each week), a repeat with all 4 dates cancelled has no "Stop repeating", tell the approver about new trucks, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, one copy of the cookie flags, mail over TLS, the visitor's real address and a set `HASH_KEY` in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
@@ -321,7 +344,6 @@ Follow-up from slice 4:
 
 Follow-ups from slice 5:
 
-- The owner's map needs a tap: with only a keyboard or a screen reader there is no way to set the point once the map has loaded, because the two fields are hidden.
 - No automated test runs the map in a real browser. Slice 5 was tried by hand in Chromium, at phone size, with the real map file.
 
 Follow-ups from slice 6:
@@ -336,5 +358,13 @@ Follow-ups from slice 7:
 - Customers who share an address, such as on one Wi-Fi or behind one mobile carrier's gateway, count as one visitor.
 - `not-here-routes.ts` repeats the cookie flags of `auth/routes.ts`. One exported copy would keep them alike.
 - No automated test covers the schedule page's timer, as in slice 6. It was tried by hand in Chromium, at phone size.
+
+Follow-ups from slice 8:
+
+- A repeat goes on until the owner stops it, also for a truck that no longer comes. Nobody is told.
+- If the owner cancels all 4 listed dates, no stop is left to offer "Stop repeating" until the next date is added.
+- To change every date, an owner has to stop the repeat and post it again.
+- No automated test covers the sample command with a repeat, or the "Type the latitude and longitude" button on the real page. Both were tried by hand, the button in Chromium at phone size.
+- The hourly run also adds dates for refused trucks, which nobody sees.
 
 Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). A page that lets the owner choose a point uses the picker in `public/map.js`. In a cloud container, install Node 26 first (`nvm install 26`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.

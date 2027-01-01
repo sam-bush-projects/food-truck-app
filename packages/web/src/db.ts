@@ -52,6 +52,21 @@ const MIGRATIONS = [
      UNIQUE (stop_id, visitor_hash),
      UNIQUE (stop_id, network_hash)
    );`,
+  // `starts` and `ends` are the first date's Denver times, as typed. `repeat_date` stays when
+  // the owner moves that date.
+  `CREATE TABLE repeats (
+     id INTEGER PRIMARY KEY,
+     truck_id INTEGER NOT NULL REFERENCES trucks (id),
+     place TEXT NOT NULL,
+     lat REAL NOT NULL,
+     lon REAL NOT NULL,
+     starts TEXT NOT NULL,
+     ends TEXT NOT NULL,
+     last_date TEXT
+   );
+   ALTER TABLE stops ADD COLUMN repeat_id INTEGER REFERENCES repeats (id);
+   ALTER TABLE stops ADD COLUMN repeat_date TEXT;
+   CREATE UNIQUE INDEX stops_repeat_date ON stops (repeat_id, repeat_date);`,
 ];
 
 /** The `DATABASE_PATH` setting, or a file in the package's `data/` folder. */
@@ -112,11 +127,13 @@ export function addTruck(
 export function addStop(
   db: DatabaseSync,
   stop: StopTimes & { truckId: number; place: string; lat: number; lon: number },
+  repeat?: { id: number; date: string },
 ): number {
   const result = db
     .prepare(
-      `INSERT INTO stops (truck_id, place, lat, lon, starts_at, ends_at, checked_in_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO stops
+         (truck_id, place, lat, lon, starts_at, ends_at, checked_in_at, repeat_id, repeat_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       stop.truckId,
@@ -126,6 +143,8 @@ export function addStop(
       stop.startsAt,
       stop.endsAt,
       stop.checkedInAt,
+      repeat?.id ?? null,
+      repeat?.date ?? null,
     );
   return Number(result.lastInsertRowid);
 }
