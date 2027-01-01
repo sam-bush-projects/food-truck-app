@@ -1,0 +1,180 @@
+---
+spec: docs/specs/live-map.md
+---
+
+# live-map: handoff
+
+## Plan
+
+Reviewed 2027-01-01 by the main session.
+
+All source is in `packages/web/src/`, all tests in `packages/web/test/` inside `describe('live-map')`. Unit tests call `createApp(...).request(...)` with an in-memory database and a fixed clock. They open no sockets.
+
+### AC → test map
+
+| AC    | Tier | Test file              | What it proves                                                                          |
+| ----- | ---- | ---------------------- | --------------------------------------------------------------------------------------- |
+| AC-1  | unit | `stop-state.test.ts`   | no check-in: planned until the end, then ended                                          |
+| AC-2  | unit | `stop-state.test.ts`   | checked in: open from check-in to 13:59, ended at 14:00                                 |
+| AC-3  | unit | `public-stops.test.ts` | `GET /api/stops` returns only an approved truck's open and planned stops, with no email |
+| AC-4  | e2e  | `server.e2e.test.ts`   | after the sample command, the page and the same stops survive a restart                 |
+| AC-5  | unit | `map-data.test.ts`     | each visible stop is one point with truck, label and state; ended stops are missing     |
+| AC-6  | unit | `public-page.test.ts`  | scripts, map data, fonts and images only from the site                                  |
+| AC-7  | unit | `map-fallback.test.ts` | a missing map file, or a map that fails to start, keeps the list and says so            |
+| AC-8  | live | recorded in the spec   | human procedure, after slice 2 merges                                                   |
+| AC-9  | unit | `sign-in.test.ts`      | same reply with or without an account; one email                                        |
+| AC-10 | unit | `sign-in.test.ts`      | a link works once, within 15 minutes; opening it does not use it up                     |
+| AC-11 | unit | `sign-in.test.ts`      | the 6th link per address, or 21st per network address, gives 429 and no email           |
+| AC-12 | unit | `session.test.ts`      | cookie flags, 30 days, only hashes stored, sign-out ends the session                    |
+| AC-13 | unit | `session.test.ts`      | another Origin gives 403 and changes nothing                                            |
+| AC-14 | unit | `truck-signup.test.ts` | a valid truck waits for approval; each bad field gives 400 and is named (`it.each`)     |
+| AC-15 | unit | `approval.test.ts`     | approving shows the stop publicly; refusing never does                                  |
+| AC-16 | unit | `approval.test.ts`     | an owner who is not the approver gets 403                                               |
+| AC-17 | unit | `schedule.test.ts`     | a posted stop shows in the owner's schedule as planned                                  |
+| AC-18 | unit | `schedule.test.ts`     | each bad stop gives 400 with the reason and saves nothing (`it.each`)                   |
+| AC-19 | unit | `schedule.test.ts`     | another truck's stop gives 404 and is unchanged; cancelling your own removes it         |
+| AC-20 | unit | `repeat.test.ts`       | the next 4 Wednesdays show at 17:00 Denver time, across a clock change                  |
+| AC-21 | unit | `repeat.test.ts`       | cancel one date, or stop the repeat                                                     |
+| AC-22 | unit | `check-in.test.ts`     | "We're here" opens today's stop, even early; a second open stop gives 400               |
+| AC-23 | unit | `check-in.test.ts`     | add 30 minutes; a left stop is gone and can be put back until its end                   |
+| AC-24 | unit | `check-in.test.ts`     | back-soon shows a time 20 minutes ahead and lasts until "We're back" or the end         |
+| AC-25 | unit | `owner-page.test.ts`   | an open stop shows a post with its place and end time                                   |
+| AC-26 | unit | `not-here.test.ts`     | 2 visitors' reports ask the owner; the pin still says open                              |
+| AC-27 | unit | `not-here.test.ts`     | 10 minutes unanswered gives unconfirmed, still listed; "still here" clears it           |
+| AC-28 | unit | `not-here.test.ts`     | repeats, and a cleared cookie from the same address, count once                         |
+| AC-29 | unit | `not-here.test.ts`     | only a keyed hash is stored; ended stops' reports go within a day                       |
+
+### Invariants
+
+| Invariant                                            | Module                                   | Slices     |
+| ---------------------------------------------------- | ---------------------------------------- | ---------- |
+| Stop state                                           | `stop-state.ts`                          | 1, 6, 7    |
+| What the public sees (approved, not ended, no email) | `public-stops.ts`, the only public query | 1, 2, 4, 7 |
+| Link and session lifetimes, hashes, rate limits      | `auth/sign-in.ts`, `auth/session.ts`     | 3          |
+| Who may do what                                      | `auth/access.ts`                         | 3 to 8     |
+| Truck status                                         | `truck.ts`                               | 4          |
+| Stop rules (times, 16 h, overlap, launch area)       | `schedule.ts`                            | 5, 6, 8    |
+| Denver time                                          | `denver-time.ts`                         | 5, 6, 8    |
+| Report counting and the 10 minutes                   | `not-here.ts`                            | 7          |
+
+### Slice 1: walking skeleton (AC-1 to AC-4, about 380 core lines)
+
+Node runs the TypeScript by stripping types. `tsconfig.json` adds `allowImportingTsExtensions` and `erasableSyntaxOnly`. Relative imports in `src/` end in `.ts`. No enums, parameter properties, namespaces or JSX. HTML uses the `html` template from `hono/html`, which escapes values.
+
+Red, by `test-writer`, which also makes the package shell:
+
+1. `package.json` with scripts `typecheck`, `test`, `test:e2e`, `dev`, `start` (`node src/server.ts`) and `sample` (`node src/sample.ts`). `hono` and `@hono/node-server` are run-time dependencies at exact versions.
+2. `tsconfig.json`, `vitest.config.ts`, `vitest.e2e.config.ts` (30 s timeouts). Both vitest configs load the network guard.
+3. `stop-state.test.ts`, `public-stops.test.ts`, `server.e2e.test.ts`.
+
+Green, by `implementer`: `stop-state.ts`, `db.ts`, `public-stops.ts`, `public-page.ts`, `app.ts`, `server.ts`, `sample.ts`, and `packages/web/data/` in `.gitignore`.
+
+Docs: `packages/web/AGENTS.md`; root `AGENTS.md` Status and Architecture map. Root `AGENTS.md` is about 20 bytes under its cap, so every addition needs a cut. Over 400 lines: shorten docs and markup, never tests.
+
+```ts
+// stop-state.ts: pure, all times in epoch ms
+export type StopState = "planned" | "open" | "ended"; // slices 6 and 7 add the other two
+export type StopTimes = { startsAt: number; endsAt: number; checkedInAt: number | null };
+export function stopState(stop: StopTimes, now: number): StopState;
+// now >= endsAt: ended. checkedInAt !== null && checkedInAt <= now: open. Else planned.
+
+// db.ts
+export function openDatabase(path: string): DatabaseSync; // creates the folder, runs migrations
+export function addAccount(db: DatabaseSync, email: string): number;
+export function addTruck(
+  db: DatabaseSync,
+  truck: {
+    accountId: number;
+    name: string;
+    food: string;
+    link: string;
+    status: "waiting" | "approved" | "refused";
+  },
+): number;
+export function addStop(
+  db: DatabaseSync,
+  stop: StopTimes & { truckId: number; place: string; lat: number; lon: number },
+): number;
+
+// public-stops.ts
+export type PublicStop = {
+  id: number;
+  truck: string;
+  food: string;
+  place: string;
+  lat: number;
+  lon: number;
+  startsAt: number;
+  endsAt: number;
+  state: Exclude<StopState, "ended">;
+};
+export function publicStops(db: DatabaseSync, now: number): PublicStop[]; // sorted by start
+
+// app.ts: GET / and GET /api/stops, which returns { stops: PublicStop[] }
+export function createApp(deps: { db: DatabaseSync; now: () => number }): Hono;
+
+// sample.ts
+export function addSampleData(db: DatabaseSync, now: number): void;
+```
+
+- **Database:** tables `accounts(id, email unique)`, `trucks(id, account_id unique, name, food, link, status)`, `stops(id, truck_id, place, lat, lon, starts_at, ends_at, checked_in_at)`. Migrations are an array of SQL strings applied by `PRAGMA user_version`; later slices append, never edit. WAL and a busy timeout are on.
+- **Public query:** names each column, filters `approved` in SQL, and gets the state only from `stopState()`.
+- **Page:** "Food Truck Map" is one constant. Times are in America/Denver with the weekday. Look: `/mnt/project-files/mockup/index.html` (red `#d9361f`, ink `#241a17`, open green `#00705f`, yellow `#ffd34d`).
+- **Settings:** `DATABASE_PATH` (default `packages/web/data/food-truck-map.db`, resolved from the file), `PORT` (3000), `HOST` (`127.0.0.1`).
+- **Sample command:** `pnpm --filter @ai-bootstrap/web sample`. In one transaction it replaces only accounts ending in `@sample.invalid`, with their trucks and stops. Times are relative to now. Invented trucks only: the repo is public.
+- **E2e:** run the sample command with a temp `DATABASE_PATH`; spawn `process.execPath src/server.ts` with `PORT=0`; read `listening on http://127.0.0.1:<port>` from stdout; fetch; SIGTERM and await exit; start and fetch again. Don't assert an empty stderr.
+
+### Golden slice: its own PR, after slice 1
+
+Repoint the lines in root `AGENTS.md` to this spec, `stop-state.ts` (domain), `public-stops.ts` (handler), `public-stops.test.ts` (test) and `packages/web/AGENTS.md` (doc). Repoint only: keep `docs/examples/` and its test.
+
+### Slices 2 to 8, in outline
+
+- **2, map (350 lines):** `map-data.ts` (GeoJSON), `security-headers.ts`, `public/map.js` (plain JavaScript, `startMap(deps)`). The page says "map unavailable" until the script hides it. MapLibre's CSP build with a worker file from our site. Self-hosted fonts. `MAP_FILE` setting; the file is not committed; static files must support range requests. `dev` sets `HOST=0.0.0.0` for AC-8. Rows in `docs/setup.md` for the map file and AC-8.
+- **3, sign-in (390, the most likely to go over):** `auth/`, `network-hash.ts` (HMAC, `HASH_KEY`), `mailer.ts`, an Origin check on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`; a missing Origin gives 403. GET on a link shows a confirm button; only POST uses it up and creates the account. Add `packages/web/src/**` to `.github/security-paths.txt`.
+- **4, sign-up and approval (330):** `truck.ts`, `truck-routes.ts`, `owner-page.ts`, `approval-page.ts`, `ADMIN_EMAIL`. Also test that HTML in a truck name is escaped.
+- **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing.
+- **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
+- **7, "Not here" (330):** `not-here.ts`, `not-here-routes.ts`; `stop-state.ts` gains `askedAt`. A report is new only if its cookie and its network hash are both new. An hourly timer deletes old reports.
+- **8, weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
+
+### Answers to the plan's questions
+
+No data, guide or survey behind these; they are judgment.
+
+1. Email goes out by SMTP through a library, so any provider works.
+2. The visitor's network address is the socket's, or a header named in a setting. Never trust a forwarded header by default.
+3. "Add 30 minutes" is refused with 400 when it would overlap the next stop or pass 16 hours.
+4. A `back-soon` stop can't be reported, and tapping "Back soon" clears its reports.
+5. A repeat is refused if any of its first 4 dates overlaps. Later, an overlapping date is skipped and the owner is told.
+6. AC-11's 20 links per network address are per hour.
+7. A refused truck can't apply again: 400.
+
+### Risks
+
+- `node:sqlite` is a release candidate. Its setup stays in `db.ts`.
+- Slice 1 adds a `package.json`, a sensitive path: `/security-review` runs before the push.
+- The sign-in cookie is `Secure`, so trying slices 3 to 8 on a phone needs HTTPS.
+
+## Slices
+
+| #   | State       | Branch | PR  |
+| --- | ----------- | ------ | --- |
+| 1   | not started |        |     |
+| 2   | not started |        |     |
+| 3   | not started |        |     |
+| 4   | not started |        |     |
+| 5   | not started |        |     |
+| 6   | not started |        |     |
+| 7   | not started |        |     |
+| 8   | not started |        |     |
+
+## Next session
+
+Start line: `Build slice 1 of docs/specs/live-map.md`, in a new session from latest main.
+
+Now: branch claude/live-map-spec, uncommitted none, last `pnpm check` passed, next action run `test-writer` for slice 1.
+
+Read: this plan, the spec, `.claude/skills/add-package/SKILL.md`.
+
+Lessons: the project needs Node 26 (`.nvmrc`); the spec and this plan merge before slice 1, so they don't count toward its size.
