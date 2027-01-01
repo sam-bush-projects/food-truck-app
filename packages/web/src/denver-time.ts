@@ -30,3 +30,10 @@ export function fromDenver(value: string): number | undefined {
     return undefined; // no such date or time
   }
 }
+
+/** The `datetime-local` value for a time. */
+export const toDenver = (time: number) =>
+  Temporal.Instant.fromEpochMilliseconds(time)
+    .toZonedDateTimeISO("America/Denver")
+    .toPlainDateTime()
+    .toString({ smallestUnit: "minute" });

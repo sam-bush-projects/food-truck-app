@@ -262,17 +262,17 @@ No data, guide or survey behind these; they are judgment.
 | 2   | merged      | claude/project-thread-dmia0u | 35  |
 | 3   | merged      | claude/project-thread-72aid5 | 36  |
 | 4   | merged      | claude/project-thread-gcgbqp | 37  |
-| 5   | in review   | claude/project-thread-izub8y |     |
-| 11  | not started |                              |     |
+| 5   | merged      | claude/project-thread-izub8y | 38  |
+| 11  | in review   | claude/project-thread-izub8y |     |
 | 6   | not started |                              |     |
 | 7   | not started |                              |     |
 | 8   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 11 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 6 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-izub8y, uncommitted none, last `pnpm check` passed, next action merge slice 5, then slice 11; follow-ups: choosing a stop's point without tapping, tell the approver about new trucks, refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
+Now: branch claude/project-thread-izub8y, uncommitted none, last `pnpm check` passed, next action merge slice 11, then slice 6; follow-ups: choosing a stop's point without tapping, tell the approver about new trucks, refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
