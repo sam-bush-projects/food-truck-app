@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-28
@@ -60,10 +60,10 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 
 - **Whose midnight ends the week?** → default: A.
 
-  | Option                                       | Basis          | Evidence                                                                                                                                    | Source                          |
-  | -------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-  | **A. UTC, as `--since` today (recommended)** | data, judgment | `mergedSince()` already compares UTC dates. A Sunday-evening merge in Denver counts in the next week, but every PR is counted exactly once. | `scripts/retro-collect.mjs:257` |
-  | B. The maintainer's time zone                | judgment       | Matches how the week feels, but needs a time zone setting in the script and in every copy.                                                  |                                 |
+  | Option                                       | Basis          | Evidence                                                                                                                         | Source                          |
+  | -------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+  | **A. UTC, as `--since` today (recommended)** | data, judgment | `mergedIn()` compares UTC dates. A Sunday-evening merge in Denver counts in the next week, but every PR is counted exactly once. | `scripts/retro-collect.mjs:275` |
+  | B. The maintainer's time zone                | judgment       | Matches how the week feels, but needs a time zone setting in the script and in every copy.                                       |                                 |
 
 ## Decisions
 
@@ -80,4 +80,9 @@ Dated. The first two are the maintainer's, made in the template.
 
 ## Live procedure results
 
-Filled in after merge for AC-5: date, command, result, link.
+Date, command, result, link.
+
+- AC-5, 2027-01-01 (02:25 UTC): pass. Cloud project thread with `gh` signed in, after [#26](https://github.com/sam-bush-projects/food-truck-app/pull/26) merged (main at `1c53c75`).
+  - `pnpm retro:collect --since 2026-12-28 --until 2026-12-31` printed 2 PRs, 1 and 2, each with 2 rounds, without PR 17. Totals: 2 agent commits, 0 human commits, 14 CI runs, 0 red runs. These are final: that range had ended.
+  - The same command with `--until 2027-01-03` showed 0 for PR 17, 1 for PR 4 and 2 for PR 18. No PR showed `?`. It printed 13 PRs, but that range was still open, so only the three named PRs count as the result. The weekly run on 2027-01-04 gives the full week.
+  - GitHub gives PR 17's merge time as 00:34 UTC on 2027-01-01, not 00:29 as AC-5 says. The date is the same, so the result is too.
