@@ -198,7 +198,7 @@ No data, guide or survey behind these; they are judgment.
 | 1   | merged      | claude/project-thread-66utcv | 19  |
 | 9   | merged      | claude/project-thread-66utcv | 21  |
 | 10  | merged      | claude/project-thread-dmia0u | 24  |
-| 2   | in review   | claude/project-thread-dmia0u |     |
+| 2   | in review   | claude/project-thread-dmia0u | 35  |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
@@ -210,7 +210,7 @@ No data, guide or survey behind these; they are judgment.
 
 Start line: `Build slice 3 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-dmia0u, uncommitted none, last `pnpm check` passed, next action merge slice 2, then slice 3; follow-ups: refresh an open page, spread pins at one place, AC-8 after merge.
+Now: branch claude/project-thread-dmia0u, uncommitted none, last `pnpm check` passed, next action merge slice 2 (PR 35, CI fix round 1: a CodeQL alert in a test), then slice 3; follow-ups: refresh an open page, spread pins at one place, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 

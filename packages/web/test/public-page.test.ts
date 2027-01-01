@@ -70,10 +70,15 @@ describe("live-map", () => {
       expect(headers.get("Strict-Transport-Security")).toBeNull();
     }
 
-    const tags = (await page.text()).match(/<(script|img|link)\b[^>]*>/g) ?? [];
-    const loaded = tags
-      .filter((tag) => !tag.startsWith("<link") || tag.includes("stylesheet"))
-      .flatMap((tag) => /\s(?:src|href)="([^"]*)"/.exec(tag)?.[1] ?? []);
+    const html = await page.text();
+    const styles = (html.match(/<link\b[^>]*>/gi) ?? []).filter((tag) =>
+      tag.includes("stylesheet"),
+    );
+    const loaded = [
+      ...html.matchAll(/\ssrc="([^"]*)"/gi),
+      ...styles.flatMap((tag) => [...tag.matchAll(/\shref="([^"]*)"/gi)]),
+    ].map((match) => match[1] ?? "");
+    expect(loaded).toContain("/vendor/maplibre-gl.css");
     expect(loaded).toContain("/map.js");
     // The map script loads the first itself, and that file loads the second.
     const libraries = ["/vendor/maplibre-gl.mjs", "/vendor/maplibre-gl-worker.mjs"];
