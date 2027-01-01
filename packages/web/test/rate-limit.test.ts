@@ -19,7 +19,7 @@ function setup() {
     expect(refused.status, "request 301").toBe(429);
     return refused;
   };
-  return { clock, get, useUp };
+  return { app, clock, get, useUp };
 }
 
 describe("live-map", () => {
@@ -52,6 +52,13 @@ describe("live-map", () => {
     await useUp("::ffff:203.0.113.7");
     expect((await get("203.0.113.7")).status).toBe(429);
     expect((await get("::ffff:203.0.113.8")).status).toBe(200);
+  });
+
+  it("rate limit: the page and the API share one count per address", async () => {
+    const { app, useUp } = setup();
+    await useUp("203.0.113.7");
+    const page = await app.request("/", { headers: { "x-test-address": "203.0.113.7" } });
+    expect(page.status).toBe(429);
   });
 
   it("rate limit: requests with no address share one count", async () => {

@@ -34,7 +34,7 @@ pnpm eval:harness check | run --task <name> --repeat <n>  # with and without the
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
-- `packages/*` join `pnpm check` with no root config change. `harness` checks its config; `test-utils` is shared; `web` is the site.
+- `packages/*` join `pnpm check` with no root config change. `harness` checks harness config; `test-utils` is shared; `web` is the site.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
 
 ## Dependency rules

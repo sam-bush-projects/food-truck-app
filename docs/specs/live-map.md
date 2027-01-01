@@ -157,8 +157,12 @@ Product-owner decisions, dated.
 - 2026-12-31 (from the agreed brief): reports never create or remove a pin. After 2 reports and 10 minutes with no answer it says "Not confirmed".
 - 2026-12-31: spec approved, with slices 1 to 8 in order and the default answer to every open question.
 - 2026-12-31: agents queue each slice's PR themselves once its checks are green.
-- 2027-01-01 (by the building agents, not the owner): slice 1 measured 683 lines, over the cap of 600, so AC-4 moved to a new slice 9, built second. No criterion changed.
-- 2027-01-01 (by the building agents, not the owner): `GET /api/stops` allows 300 requests a minute per network address, then replies 429. The number is a guess; the address is kept only in memory.
+
+Building agents' decisions, not the owner's:
+
+- 2027-01-01: slice 1 measured 683 lines, over the cap of 600, so AC-4 moved to a new slice 9, built second. No criterion changed.
+- 2027-01-01: the page and `GET /api/stops` together allow 300 requests a minute per network address, then replies 429. The number is a guess; the address is kept only in memory.
+- 2027-01-01: a planned stop past its start time says "Not here yet" on the page, as in the design mockup.
 
 ## Dependencies
 

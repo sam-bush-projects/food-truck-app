@@ -64,7 +64,7 @@ Planned as one slice. Built whole, it measured 683 core lines, over the cap of 6
 - **1 (AC-1 to AC-3):** the package, `stop-state.ts`, `db.ts`, `public-stops.ts`, `app.ts` with `GET /api/stops`.
 - **9 (AC-4), built second, before slice 2:** `public-page.ts`, `GET /`, `server.ts`, `sample.ts`, `databasePath()` in `db.ts`, the e2e test and config, `@hono/node-server`, the other scripts, and `packages/web/data/` in `.gitignore`.
 
-Slice 1 also has `rate-limit.ts`: 300 requests a minute per address on `GET /api/stops`. In slice 9, `server.ts` passes the socket's address as `clientAddress`, and `GET /` gets the same limit.
+Slice 1 also has `rate-limit.ts`: 300 requests a minute per address on `GET /api/stops`. In slice 9, `server.ts` passes the socket's address as `clientAddress`, and `GET /` gets the same limit. Behind the tunnel every visitor can share one socket address, so the `deploy` spec must supply the real one from a header it trusts.
 
 The text below covers both.
 
@@ -142,7 +142,7 @@ Repoint the lines in root `AGENTS.md` to this spec, `stop-state.ts` (domain), `p
 - **2, map (350 lines):** `map-data.ts` (GeoJSON), `security-headers.ts`, `public/map.js` (plain JavaScript, `startMap(deps)`). The page says "map unavailable" until the script hides it. MapLibre's CSP build with a worker file from our site. Self-hosted fonts. `MAP_FILE` setting; the file is not committed; static files must support range requests. `dev` sets `HOST=0.0.0.0` for AC-8. Rows in `docs/setup.md` for the map file and AC-8.
 - **3, sign-in (390, the most likely to go over):** `auth/`, `network-hash.ts` (HMAC, `HASH_KEY`), `mailer.ts`, an Origin check on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`; a missing Origin gives 403. GET on a link shows a confirm button; only POST uses it up and creates the account.
 - **4, sign-up and approval (330):** `truck.ts`, `truck-routes.ts`, `owner-page.ts`, `approval-page.ts`, `ADMIN_EMAIL`. Also test that HTML in a truck name is escaped.
-- **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing.
+- **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing. The page shows only the weekday: add the date to stops a week or more ahead.
 - **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
 - **7, "Not here" (330):** `not-here.ts`, `not-here-routes.ts`; `stop-state.ts` gains `askedAt`. A report is new only if its cookie and its network hash are both new. An hourly timer deletes old reports.
 - **8, weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
@@ -169,8 +169,8 @@ No data, guide or survey behind these; they are judgment.
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-66utcv |     |
-| 9   | not started |                              |     |
+| 1   | merged      | claude/project-thread-66utcv | 19  |
+| 9   | in review   | claude/project-thread-66utcv |     |
 | 2   | not started |                              |     |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
@@ -181,9 +181,9 @@ No data, guide or survey behind these; they are judgment.
 
 ## Next session
 
-Start line: `Build slice 9 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-66utcv, uncommitted none, last `pnpm check` passed, next action merge slice 1, then build slice 9.
+Now: branch claude/project-thread-66utcv, uncommitted none, last `pnpm check` passed, next action merge slice 9, then the golden slice PR, then slice 2.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
