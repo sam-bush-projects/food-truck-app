@@ -13,15 +13,15 @@ Reviewed 2027-01-01 by the main session. Each slice ports the template's PR for 
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
+| #   | State       | Branch                       | PR  |
+| --- | ----------- | ---------------------------- | --- |
+| 1   | in review   | claude/project-thread-7fyg1j |     |
+| 2   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/retro-collect-week.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/retro-collect-week.md`, in a new session from latest main.
 
-Now: branch none, uncommitted none, last `pnpm check` passed, next action port the code of template PR 140.
+Now: branch claude/project-thread-7fyg1j, uncommitted none, last `pnpm check` passed, next action port the code of template PR 141 once slice 1 is merged (mark slice 1 merged first). Slice 2 is the last: after its merge, run AC-5, record it in the spec, and close the spec as `docs/specs/README.md` Workflow step 6 says.
 
-Read: the spec, this file, `.claude/skills/port-template/SKILL.md`.
+Read: the spec, this file, `reviewRounds()` in `scripts/retro-collect.mjs`, `.claude/skills/port-template/SKILL.md`.
