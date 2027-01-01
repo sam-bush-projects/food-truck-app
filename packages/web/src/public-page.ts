@@ -1,23 +1,13 @@
 import { html } from "hono/html";
+import { times } from "./denver-time.ts";
 import type { PublicStop } from "./public-stops.ts";
+import { isLate } from "./stop-state.ts";
 
 const SITE_NAME = "Food Truck Map";
 
-const inDenver = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", ...options });
-const weekday = inDenver({ weekday: "short" });
-const clock = inDenver({ hour: "numeric", minute: "2-digit" });
-
-/** For example "Wed 11:30 AM to 2:00 PM". The end has its own weekday if it is another day. */
-function times({ startsAt, endsAt }: PublicStop): string {
-  const [first, last] = [weekday.format(startsAt), weekday.format(endsAt)];
-  const end = first === last ? "" : `${last} `;
-  return `${first} ${clock.format(startsAt)} to ${end}${clock.format(endsAt)}`;
-}
-
 function tag(stop: PublicStop, now: number) {
   if (stop.state === "open") return html`<p class="tag open">Open</p>`;
-  return stop.startsAt <= now ? html`<p class="tag">Not here yet</p>` : "";
+  return isLate(stop, now) ? html`<p class="tag">Not here yet</p>` : "";
 }
 
 function section(id: string, title: string, empty: string, stops: PublicStop[], now: number) {
@@ -120,6 +110,34 @@ const STYLE = html`<style>
     background: #d9f3ec;
     color: #00705f;
   }
+  #map {
+    height: 60vh;
+    min-height: 280px;
+    border-radius: 16px;
+    margin-top: 16px;
+  }
+  #map-note {
+    margin-top: 16px;
+  }
+  .pin {
+    background: #ffd34d;
+    color: var(--ink);
+    border: 2px solid #fff;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+  }
+  .pin.open {
+    z-index: 1; /* never under a planned stop at the same place */
+    background: #00705f;
+    color: #fff;
+  }
+  .pin span {
+    display: block;
+  }
 </style>`;
 
 export function publicPage(stops: PublicStop[], now: number) {
@@ -131,7 +149,10 @@ export function publicPage(stops: PublicStop[], now: number) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>${SITE_NAME}</title>
+        <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
         ${STYLE}
+        <script src="/vendor/pmtiles.js" defer></script>
+        <script type="module" src="/map.js"></script>
       </head>
       <body>
         <header>
@@ -139,6 +160,8 @@ export function publicPage(stops: PublicStop[], now: number) {
           <p>A truck shows as open once it checks in.</p>
         </header>
         <main>
+          <div id="map" hidden></div>
+          <p id="map-note" class="card">The map is unavailable. The list shows every stop.</p>
           ${section("open", "Open now", "No trucks are open right now.", open, now)}
           ${section("later", "Coming later", "No stops are planned yet.", later, now)}
         </main>

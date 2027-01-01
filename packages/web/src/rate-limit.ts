@@ -1,4 +1,5 @@
-// At most 300 requests a minute from one address. Counts live in memory only, never in the database.
+// At most 300 requests a minute (or the given limit) from one address.
+// Counts live in memory only, never in the database.
 import { isIP } from "node:net";
 import type { Context, MiddlewareHandler } from "hono";
 
@@ -25,7 +26,11 @@ function clientKey(address = ""): string {
 }
 
 /** Routes given the same returned handler share one count per client. */
-export function rateLimit(now: () => number, clientAddress?: ClientAddress): MiddlewareHandler {
+export function rateLimit(
+  now: () => number,
+  clientAddress?: ClientAddress,
+  limit = LIMIT,
+): MiddlewareHandler {
   const counts = new Map<string, number>();
   let current = NaN;
   return async (c, next) => {
@@ -38,7 +43,7 @@ export function rateLimit(now: () => number, clientAddress?: ClientAddress): Mid
     const key = clientKey(clientAddress?.(c));
     const count = (counts.get(key) ?? 0) + 1;
     counts.set(key, count);
-    if (count <= LIMIT) return next();
+    if (count <= limit) return next();
     const wait = Math.ceil(((window + 1) * WINDOW_MS - time) / 1000);
     const error = "Too many requests. Please wait a minute and try again.";
     return c.json({ error }, 429, { "Retry-After": String(wait) });

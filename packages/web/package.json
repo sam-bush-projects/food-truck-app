@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "dev": "node --watch src/server.ts",
+    "dev": "HOST=0.0.0.0 node --watch src/server.ts",
     "start": "node src/server.ts",
     "sample": "node src/sample.ts"
   },
@@ -16,6 +16,9 @@
   },
   "dependencies": {
     "@hono/node-server": "2.2.0",
-    "hono": "5.0.7"
+    "@protomaps/basemaps": "5.7.2",
+    "hono": "5.0.7",
+    "maplibre-gl": "6.23.1",
+    "pmtiles": "4.5.0"
   }
 }

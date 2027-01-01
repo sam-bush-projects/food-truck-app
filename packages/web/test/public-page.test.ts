@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { addAccount, addStop, addTruck, openDatabase } from "../src/db.ts";
@@ -66,9 +69,41 @@ describe("live-map", () => {
       });
       expect(headers.get("Strict-Transport-Security")).toBeNull();
     }
+
+    const tags = (await page.text()).match(/<(script|img|link)\b[^>]*>/g) ?? [];
+    const loaded = tags
+      .filter((tag) => !tag.startsWith("<link") || tag.includes("stylesheet"))
+      .flatMap((tag) => /\s(?:src|href)="([^"]*)"/.exec(tag)?.[1] ?? []);
+    expect(loaded).toContain("/map.js");
+    // The map script loads the first itself, and that file loads the second.
+    const libraries = ["/vendor/maplibre-gl.mjs", "/vendor/maplibre-gl-worker.mjs"];
+    for (const path of [...loaded, ...libraries]) {
+      expect(path).toMatch(/^\/(?!\/)/);
+      expect((await app.request(path)).status, path).toBe(200);
+    }
   });
 
-  it("directions: each stop's card has its own id and a Directions link", async () => {
+  it("AC-6: the map style takes its map data from the site, with no outside fonts or images", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "live-map-"));
+    try {
+      const mapFile = join(dir, "map.pmtiles");
+      writeFileSync(mapFile, "map");
+      const db = openDatabase(":memory:");
+      const app = createApp({ db, now: () => at("12:00"), mapFile });
+      const response = await app.request("/map/style.json");
+      expect(response.status).toBe(200);
+      const style = (await response.json()) as Record<string, unknown>;
+      expect(style).not.toHaveProperty("glyphs");
+      expect(style).not.toHaveProperty("sprite");
+      expect(Object.values(style["sources"] as object)).toEqual([
+        expect.objectContaining({ url: "pmtiles:///map/tiles.pmtiles" }),
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("map: each stop's card can be linked to from its pin and has a Directions link", async () => {
     const db = openDatabase(":memory:");
     const accountId = addAccount(db, "owner@example.com");
     const link = "https://example.com/truck";

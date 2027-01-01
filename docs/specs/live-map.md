@@ -164,6 +164,8 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: slice 1 measured 683 lines, over the cap of 600, so AC-4 moved to a new slice 9, built second. No criterion changed.
 - 2027-01-01: the page and `GET /api/stops` together allow 300 requests a minute per network address, then replies 429. The number is a guess; the address is kept only in memory.
 - 2027-01-01: slice 2 measured 625 lines, over the cap of 600, so AC-6 moved to a new slice 10, built before it. No criterion changed.
+- 2027-01-01: the pins' data, `GET /api/map`, shares the page's 300 requests a minute. The map's files have their own count of 3,000, because one visitor panning the map makes many requests. Both numbers are guesses.
+- 2027-01-01: map labels use the visitor's own fonts, so the site hosts no font files. Shop and road-number icons are left off the map.
 - 2027-01-01: "Directions" opens a Google Maps link, which works on iPhone and Android, with or without the app.
 - 2027-01-01: a planned stop past its start time says "Not here yet" on the page, as in the design mockup.
 
