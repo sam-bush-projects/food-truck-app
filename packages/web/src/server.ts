@@ -2,13 +2,30 @@ import { serve } from "@hono/node-server";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { createApp } from "./app.ts";
 import { databasePath, openDatabase } from "./db.ts";
+import { printMail, smtpMailer } from "./mailer.ts";
 
 const hostname = process.env["HOST"] || "127.0.0.1";
 const port = Number(process.env["PORT"] || 3000);
+const publicUrl = process.env["PUBLIC_URL"] || `http://localhost:${port}`;
+const smtpUrl = process.env["SMTP_URL"];
+const from = process.env["MAIL_FROM"];
+
+// These messages name a setting and never show its value.
+const scheme = (url: string) => (URL.canParse(url) ? new URL(url).protocol : "");
+if (!/^https?:$/.test(scheme(publicUrl))) throw new Error("PUBLIC_URL must be http or https");
+if (smtpUrl && !/^smtps?:$/.test(scheme(smtpUrl))) throw new Error("SMTP_URL must be smtp(s)");
+if (smtpUrl && !from) throw new Error("SMTP_URL is set, so MAIL_FROM is needed too");
+if (!smtpUrl && scheme(publicUrl) === "https:") {
+  throw new Error("An https PUBLIC_URL needs SMTP_URL, or sign-in links only reach the terminal");
+}
+
 const app = createApp({
   db: openDatabase(databasePath()),
   now: Date.now,
   clientAddress: (c) => getConnInfo(c).remote.address,
+  publicUrl,
+  sendMail: smtpUrl && from ? smtpMailer(smtpUrl, from) : printMail,
+  ...(process.env["HASH_KEY"] ? { hashKey: process.env["HASH_KEY"] } : {}),
 });
 
 serve({ fetch: app.fetch, hostname, port }, (address) => {

@@ -28,6 +28,18 @@ const MIGRATIONS = [
      ends_at INTEGER NOT NULL,
      checked_in_at INTEGER
    );`,
+  `CREATE TABLE sign_in_links (
+     token_hash TEXT PRIMARY KEY,
+     email TEXT NOT NULL,
+     network_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     used_at INTEGER
+   );
+   CREATE TABLE sessions (
+     token_hash TEXT PRIMARY KEY,
+     account_id INTEGER NOT NULL REFERENCES accounts (id),
+     expires_at INTEGER NOT NULL
+   );`,
 ];
 
 /** The `DATABASE_PATH` setting, or a file in the package's `data/` folder. */
@@ -39,11 +51,12 @@ export function databasePath(): string {
 }
 
 /** Runs `work` in one transaction: all of it is saved, or none of it. */
-export function transaction(db: DatabaseSync, work: () => void): void {
+export function transaction<T>(db: DatabaseSync, work: () => T): T {
   db.exec("BEGIN IMMEDIATE");
   try {
-    work();
+    const result = work();
     db.exec("COMMIT");
+    return result;
   } catch (error) {
     db.exec("ROLLBACK");
     throw error;

@@ -1,0 +1,62 @@
+// The sign-in pages: plain forms, no script.
+import { html } from "hono/html";
+import { SITE_NAME, STYLE } from "../public-page.ts";
+
+// Big enough to tap, and 16px so that phones don't zoom in on the field.
+const FORM_STYLE = html`<style>
+  input,
+  button {
+    font: inherit;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 8px;
+    padding: 8px 12px;
+  }
+</style>`;
+
+// HTML lets `head` and `body` be left out.
+const page = (content: unknown) =>
+  html`<!doctype html>
+    <html lang="en">
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>Sign in · ${SITE_NAME}</title>
+      ${STYLE} ${FORM_STYLE}
+      <header><h1>${SITE_NAME}</h1></header>
+      <main>
+        <h2>Sign in</h2>
+        <div class="card">${content}</div>
+      </main>
+    </html>`;
+
+const form = (action: string, content: unknown) =>
+  html`<form method="post" action="${action}">${content}</form>`;
+
+export const messagePage = (message: string) =>
+  page(
+    html`<p>${message}</p>
+      <p><a href="/sign-in">Go to sign-in</a></p>`,
+  );
+
+export function signInPage(signedInAs?: string) {
+  if (signedInAs) {
+    const out = form("/sign-out", html`<button>Sign out</button>`);
+    return page(
+      html`<p>Signed in as ${signedInAs}</p>
+        ${out}`,
+    );
+  }
+  const fields = html`<p><label for="email">Email</label></p>
+    <p><input id="email" name="email" type="email" autocomplete="email" required /></p>
+    <button>Email me a sign-in link</button>`;
+  return page(form("/sign-in", fields));
+}
+
+export function confirmPage(email: string, token: string) {
+  const fields = html`<input type="hidden" name="token" value="${token}" />
+    <button>Sign in</button>`;
+  return page(
+    html`<p>Sign in as <strong>${email}</strong>?</p>
+      ${form("/sign-in/confirm", fields)}`,
+  );
+}

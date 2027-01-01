@@ -3,7 +3,7 @@ import { times } from "./denver-time.ts";
 import type { PublicStop } from "./public-stops.ts";
 import { isLate } from "./stop-state.ts";
 
-const SITE_NAME = "Food Truck Map";
+export const SITE_NAME = "Food Truck Map";
 
 function tag(stop: PublicStop, now: number) {
   if (stop.state === "open") return html`<p class="tag open">Open</p>`;
@@ -38,7 +38,7 @@ function section(id: string, title: string, empty: string, stops: PublicStop[], 
   </section>`;
 }
 
-const STYLE = html`<style>
+export const STYLE = html`<style>
   :root {
     color-scheme: light;
     --red: #d9361f;

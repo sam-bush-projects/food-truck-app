@@ -168,6 +168,8 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: map labels use the visitor's own fonts, so the site hosts no font files. Shop and road-number icons are left off the map.
 - 2027-01-01: "Directions" opens a Google Maps link, which works on iPhone and Android, with or without the app.
 - 2027-01-01: a planned stop past its start time says "Not here yet" on the page, as in the design mockup.
+- 2027-01-01: mail goes out by SMTP through `nodemailer`. If it fails, the reply is 503. Without mail settings the link is printed to the terminal, and the server refuses to start that way on an `https` address.
+- 2027-01-01: a refused ask for a sign-in link doesn't count towards the limits. One whose email failed does.
 
 ## Dependencies
 
