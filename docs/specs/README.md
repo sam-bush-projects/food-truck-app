@@ -75,7 +75,6 @@ The harness specs came with the template. Work still pending on them happens in 
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
 | [grill-me](grill-me.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [guardrails](guardrails.md) | harness | root, harness | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
-| [harness-eval](harness-eval.md) | harness | root, harness | approved (AC-6, AC-9 pending after merge) |
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |

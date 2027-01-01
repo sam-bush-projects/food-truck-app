@@ -24,7 +24,7 @@ jobs:
       contents: read
       issues: write
     steps:
-      # v7 or later: this repository uses SHA-256 object IDs.
+      # v7 or later: `ci.test.ts` checks it.
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:

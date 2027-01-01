@@ -25,7 +25,7 @@ jobs:
       group: ai-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-      # v7 or later: this repository uses SHA-256 object IDs.
+      # v7 or later: `ci.test.ts` checks it.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
