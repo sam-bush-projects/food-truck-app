@@ -86,8 +86,9 @@ async function start(failure: Failure) {
       this.map = map;
       return this;
     }
+    remove = () => (this.map = undefined);
   }
-  await startMap({
+  const setPins = await startMap({
     box,
     note,
     fetch: async (path: string) => {
@@ -105,7 +106,7 @@ async function start(failure: Failure) {
     },
     createPin: (properties: typeof POINT.properties) => createPin(document, properties),
   });
-  return { box, note, maps, markers };
+  return { box, note, maps, markers, setPins };
 }
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -138,7 +139,8 @@ describe("live-map", () => {
   it.each(["style", "library", "constructor", "error event"] as const)(
     "AC-7: a map that fails to start (%s) is hidden and the page says so",
     async (failure) => {
-      const { box, note, maps, markers } = await start(failure);
+      const { box, note, maps, markers, setPins } = await start(failure);
+      setPins({ features: [POINT] }); // with no map, new pin data does nothing
       expect(box.hidden).toBe(true);
       expect(note).toEqual({ hidden: false, textContent: UNAVAILABLE });
       expect(markers).toEqual([]);
@@ -147,7 +149,7 @@ describe("live-map", () => {
   );
 
   it("AC-7: a map that loads is shown with a text pin per point, and a later error keeps it", async () => {
-    const { box, note, maps, markers } = await start("none");
+    const { box, note, maps, markers, setPins } = await start("none");
     maps[0]?.handlers["error"]?.({ error: new Error("one tile failed") });
 
     expect([box.hidden, note.hidden, maps[0]?.removed]).toEqual([false, true, false]);
@@ -159,7 +161,29 @@ describe("live-map", () => {
     expect([pin?.tag, pin?.href]).toEqual(["a", "#stop-7"]);
     expect(pin?.text()).toContain(NAME);
     expect(pin?.text()).toContain("Until 2:00 PM");
+    setPins({ type: "FeatureCollection", features: [POINT] }); // the same data adds no pin, new data replaces them
+    setPins({ features: [POINT, POINT] });
+    expect(markers.map((marker) => !!marker.map)).toEqual([false, true, true]);
   });
+
+  it.each(["", "/", "/api/map", "/ 500", "/api/map 500"])(
+    "refresh: updates the list and pins, unless a request fails (%s)",
+    async (broken) => {
+      const { refresh } = await import("../public/map.js");
+      const [list, stale, pins] = [{ innerHTML: "old" }, { hidden: !!broken }, [] as unknown[]];
+      const fetch = async (path: string) => {
+        if (path === broken) throw new Error("offline");
+        const status = `${path} 500` === broken ? 500 : 200;
+        return path === "/" ? new Response("new", { status }) : Response.json([POINT], { status });
+      };
+      const parse = (innerHTML: string) => ({ innerHTML }); // the new `#stops`
+      const setPins = (data: unknown) => pins.push(data);
+      await refresh({ fetch, parse, list, stale, setPins });
+      const after = broken ? ["old", false, []] : ["new", true, [[POINT], [POINT]]];
+      if (!broken) await refresh({ fetch, parse, list: Object.freeze(list), stale, setPins }); // no write
+      expect([list.innerHTML, stale.hidden, pins]).toEqual(after);
+    },
+  );
 
   it("AC-7: when the map file is there, a range request gets exactly those bytes", async () => {
     const mapFile = join(dir, "map.pmtiles");

@@ -41,6 +41,8 @@ const MIGRATIONS = [
      expires_at INTEGER NOT NULL
    );`,
   `ALTER TABLE stops ADD COLUMN cancelled_at INTEGER;`,
+  `ALTER TABLE stops ADD COLUMN left_at INTEGER;
+   ALTER TABLE stops ADD COLUMN back_soon_until INTEGER;`,
 ];
 
 /** The `DATABASE_PATH` setting, or a file in the package's `data/` folder. */

@@ -176,6 +176,11 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: slice 5 measured 670 lines, over the cap of 600, so AC-19 moved to a new slice 11, built right after it. No criterion changed.
 - 2027-01-01: a stop's place has at most 100 characters, with a letter or a number, and a stop ends within a year, which catches a mistyped year. Both numbers are guesses. Stops over 6 days ahead show their date, for customers too, because "Wed" alone would mean the next one.
 - 2027-01-01: a cancelled stop stays in the database, marked, and can't be brought back on the site. An open stop can be cancelled, which takes its pin down, but not changed: an open pin means the truck checked in at that place.
+- 2027-01-01: "We're here" works only on the stop's day in Denver, or once the stop has started. A button that no longer fits, from a second tap or an old page, changes nothing.
+- 2027-01-01: "Add 30 minutes" counts once for each end time the page showed, so a double tap adds 30 minutes. It stops at 16 hours and at the next stop.
+- 2027-01-01: a left stop can be put back until its end, unless another stop is open or now overlaps it. It blocks no new stop.
+- 2027-01-01: "Cancel" asks first, because it can't be undone.
+- 2027-01-01: an open public page reloads its list and pins each minute while visible. If it can't, it says it may be out of date.
 
 ## Dependencies
 

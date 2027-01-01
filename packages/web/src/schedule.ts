@@ -8,10 +8,10 @@ import { tidy, words } from "./truck.ts";
 
 /** Provo and Orem. */
 export const LAUNCH_AREA = { south: 40.15, north: 40.36, west: -111.8, east: -111.58 };
-const LONGEST = 16 * 3_600_000;
+export const LONGEST = 16 * 3_600_000;
 const FURTHEST = 365 * 86_400_000; // catches a mistyped year
 
-export type OwnStop = StopTimes & {
+export type OwnStop = Required<StopTimes> & {
   id: number;
   place: string;
   lat: number;
@@ -20,26 +20,41 @@ export type OwnStop = StopTimes & {
 };
 export type TypedStop = { place: string; lat: string; lon: string; start: string; end: string };
 
-/** The truck's stops that haven't ended or been cancelled, by start. */
+/** The truck's stops whose end is ahead, by start: left ones too, which can be put back. */
 export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnStop[] {
   const rows = db
     .prepare(
       `SELECT id, place, lat, lon, starts_at AS startsAt, ends_at AS endsAt,
-              checked_in_at AS checkedInAt
+              checked_in_at AS checkedInAt, left_at AS leftAt, back_soon_until AS backSoonUntil
        FROM stops WHERE truck_id = ? AND cancelled_at IS NULL ORDER BY starts_at, id`,
     )
     .all(truckId) as Omit<OwnStop, "state">[];
   return rows
     .map((stop) => ({ ...stop, state: stopState(stop, now) }))
-    .filter((stop) => stop.state !== "ended");
+    .filter((stop) => now < stop.endsAt);
 }
 
 /** The truck's stop `id`, if it is one that `truckStops()` lists. */
 export const ownStop = (db: DatabaseSync, truckId: number, id: number, now: number) =>
   truckStops(db, truckId, now).find((stop) => stop.id === id);
 
-/** Only before check-in: a pin that is up means the truck checked in at that place. */
+/** Only before check-in: a pin means the truck checked in at that place. */
 export const canChange = (stop: OwnStop) => stop.state === "planned";
+
+/** Another stop of the truck in that time, if any. A left stop is over, so it blocks nothing. */
+export const overlapping = (
+  db: DatabaseSync,
+  truckId: number,
+  id: number | null,
+  startsAt: number,
+  endsAt: number,
+) =>
+  db
+    .prepare(
+      `SELECT place FROM stops WHERE truck_id = ? AND cancelled_at IS NULL AND left_at IS NULL
+       AND id IS NOT ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at`,
+    )
+    .get(truckId, id, endsAt, startsAt);
 
 /** Reads what was typed for a new stop, or for stop `id`, and says what is wrong with it. */
 function check(
@@ -73,12 +88,7 @@ function check(
   const stop = { place, lat, lon, startsAt: startsAt ?? 0, endsAt: endsAt ?? 0 };
   // Looked for last: only a stop that is otherwise right is compared with the others.
   if (!wrong.length) {
-    const other = db
-      .prepare(
-        `SELECT place FROM stops WHERE truck_id = ? AND cancelled_at IS NULL AND id IS NOT ?
-         AND starts_at < ? AND ends_at > ? ORDER BY starts_at`,
-      )
-      .get(truckId, id, stop.endsAt, stop.startsAt);
+    const other = overlapping(db, truckId, id, stop.startsAt, stop.endsAt);
     if (other) wrong.push(`Start: this overlaps your stop at ${other["place"]}.`);
   }
   return { wrong, stop };
@@ -99,7 +109,7 @@ export function saveStop(
     if (id !== undefined) {
       const old = ownStop(db, truckId, id, now);
       if (!old) return undefined;
-      if (!canChange(old)) return ["An open stop can't be changed. You can cancel it."];
+      if (!canChange(old)) return ["A stop can only be changed before you check in."];
     }
     const { wrong, stop } = check(db, truckId, typed, now, id ?? null);
     if (wrong.length) return wrong;
@@ -119,7 +129,9 @@ export function saveStop(
 /** Whether the truck had such a stop. An open one can be cancelled: it takes the pin down. */
 export function cancelStop(db: DatabaseSync, truckId: number, id: number, now: number): boolean {
   return transaction(db, () => {
-    if (!ownStop(db, truckId, id, now)) return false;
+    const stop = ownStop(db, truckId, id, now);
+    if (!stop) return false;
+    if (stop.leftAt !== null) return true; // from an old page: it can still be put back
     const sql = "UPDATE stops SET cancelled_at = ? WHERE id = ? AND truck_id = ?";
     db.prepare(sql).run(now, id, truckId);
     return true;

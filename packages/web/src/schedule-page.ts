@@ -1,7 +1,8 @@
 // The owner's schedule: the coming stops and the form for one.
 import { html } from "hono/html";
 import { form, page } from "./auth/pages.ts";
-import { times, toDenver } from "./denver-time.ts";
+import { taps, type Action } from "./check-in.ts";
+import { backSoon, clock, times, toDenver, weekday } from "./denver-time.ts";
 import { input, messages } from "./owner-page.ts";
 import { MAP_ASSETS } from "./public-page.ts";
 import { canChange, type OwnStop, type TypedStop } from "./schedule.ts";
@@ -11,6 +12,15 @@ const HEAD = html`${MAP_ASSETS}
   <style>
     li {
       border: 1px solid #ddd;
+    }
+    textarea {
+      font: inherit;
+      width: 100%;
+      margin-top: 8px;
+    }
+    summary {
+      padding: 12px 0;
+      cursor: pointer;
     }
   </style>`;
 
@@ -41,15 +51,62 @@ function stopForm(action: string, typed: TypedStop, wrong: string[]) {
 
 const EMPTY: TypedStop = { place: "", lat: "", lon: "", start: "", end: "" };
 
-export function schedulePage(stops: OwnStop[], now: number, typed = EMPTY, wrong: string[] = []) {
+const LABELS: Record<Action, string> = {
+  here: "We're here",
+  "more-time": "Add 30 minutes",
+  "back-soon": "Back soon",
+  back: "We're back",
+  leave: "We've left",
+  "put-back": "We're still here",
+};
+
+function stateText(stop: OwnStop) {
+  if (stop.leftAt !== null) return "You've left";
+  if (stop.state === "back-soon") return backSoon(stop.backSoonUntil!);
+  return stop.state === "open" ? "Open" : "Planned";
+}
+
+// The end that is shown goes along, so that a double tap doesn't add the time twice.
+const tapForm = (stop: OwnStop, action: Action) =>
+  form(
+    `/schedule/${stop.id}/${action}`,
+    html`${action === "more-time" ? html`<input type="hidden" name="end" value="${stop.endsAt}" />` : ""}
+      <button>${LABELS[action]}</button>`,
+  );
+
+// The button is shown by `map.js`, which makes it work.
+function post({ id, place, endsAt }: OwnStop, now: number) {
+  const end = weekday.format(endsAt) === weekday.format(now) ? "" : `${weekday.format(endsAt)} `;
+  const text = `We're open at ${place} until ${end}${clock.format(endsAt)}.`;
+  return html`<textarea id="post-${id}" aria-label="Post to copy" rows="3" readonly>
+${text}</textarea>
+    <button type="button" data-copy="post-${id}" hidden>Copy</button>`;
+}
+
+// Asks first: it can't be undone, and it takes an open pin down.
+const cancel = (stop: OwnStop) =>
+  html`<details>
+    <summary>Cancel</summary>
+    ${form(`/schedule/${stop.id}/cancel`, html`<button>Yes, cancel this stop</button>`)}
+  </details>`;
+
+export function schedulePage(
+  stops: OwnStop[],
+  now: number,
+  typed = EMPTY,
+  wrong: string[] = [],
+  refused: string[] = [],
+) {
   const items = stops.map(
     (stop) =>
       html`<li>
         <h3>${stop.place}</h3>
-        <p>${stop.state === "open" ? "Open" : "Planned"}</p>
+        <p>${stateText(stop)}</p>
         <p><strong>${times(stop, now)}</strong></p>
         ${canChange(stop) ? html`<p><a href="/schedule/${stop.id}">Change</a></p>` : ""}
-        ${form(`/schedule/${stop.id}/cancel`, html`<button>Cancel</button>`)}
+        ${stop.state === "open" ? post(stop, now) : ""}
+        ${taps(stop, now).map((action) => tapForm(stop, action))}
+        ${stop.leftAt === null ? cancel(stop) : ""}
       </li>`,
   );
   const list = items.length
@@ -58,7 +115,7 @@ export function schedulePage(stops: OwnStop[], now: number, typed = EMPTY, wrong
       </ul>`
     : html`<p>No stops are planned yet.</p>`;
   return page(
-    html`${list}
+    html`${messages(refused)} ${list}
       <h3>Add a stop</h3>
       ${stopForm("/schedule", typed, wrong)}`,
     "My schedule",

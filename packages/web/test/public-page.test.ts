@@ -30,7 +30,8 @@ describe("live-map", () => {
     const page = await (await createApp({ db, now: () => at("12:00") }).request("/")).text();
     const [open = "", later = ""] = page.split("<main>")[1]?.split("Coming later") ?? [];
 
-    expect(open).toContain("Open now");
+    // What `map.js` refreshes, and its line for when it can't.
+    expect(open).toMatch(/id="stale"[^>]*hidden[\s\S]*id="stops"[\s\S]*Open now/);
     expect(open).toContain("Open Lot");
     expect(open).toContain("Wed 11:30 AM to 2:00 PM");
     expect(open).not.toMatch(/Late Lot|Evening Lot|Not here yet/);
