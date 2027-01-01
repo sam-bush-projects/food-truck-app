@@ -21,6 +21,6 @@ The harness (the files, checks, agents and rules) comes from [ai-bootstrap](http
 
 ### B. Build
 
-1. To start the first feature, agree a brief with the `grill-me` skill, then write the spec with `write-spec`.
+1. Start your first feature by describing it. A new idea starts with the `grill-me` interview, unless you say skip, and `write-spec` then drafts the spec from the agreed brief.
 2. Build an approved spec with `implement-spec`, one slice per pull request.
 3. Every Monday `retro.yml` opens a `Retro: week of <date>` issue. Run the `retro` skill on it. Lessons so far: [`docs/retros/`](docs/retros/README.md).
