@@ -25,8 +25,10 @@ export function addMapRoutes(app: Hono, limit: MiddlewareHandler, mapFile: strin
   for (const [route, file] of Object.entries(FILES)) {
     app.get(route, limit, serveStatic({ path: inPackage(file) }));
   }
+  // The same for everyone, so built once: building it is most of a request's work.
+  const style = JSON.stringify(mapStyle());
   app.get("/map/style.json", limit, (c) =>
-    existsSync(mapFile) ? c.json(mapStyle()) : c.notFound(),
+    existsSync(mapFile) ? c.body(style, 200, { "Content-Type": "application/json" }) : c.notFound(),
   );
   // Answers range requests, which is how the map reads parts of the file.
   app.get("/map/tiles.pmtiles", limit, serveStatic({ path: mapFile }));

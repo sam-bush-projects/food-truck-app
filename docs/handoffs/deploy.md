@@ -105,4 +105,5 @@ Lessons:
 - In a cloud thread, start Docker with `dockerd` first. The image build there needs the sandbox's proxy and certificate: build a temporary copy of the `Dockerfile` with both added, then run the image test with `IMAGE=<name>`. Never commit that copy.
 - The first image publish from `main` failed with `denied` after every layer was uploaded. One re-run of the job passed with no change.
 - With an `https` `PUBLIC_URL` the server needs `HASH_KEY`, an `smtps:` `SMTP_URL` and `MAIL_FROM`, or it doesn't start. Slice 3 also sets `CLIENT_IP_HEADER` to `CF-Connecting-IP`: unset, all visitors share one count.
+- CI fix round 1 of slice 2: a test that asks for `/map/style.json` 3,000 times ran out of its 5 seconds in the merge queue. Since slice 1 committed the map, each request built the style again. It is now built once (about 2 s to 0.1 s).
 - `pnpm test:e2e` builds the image, so the `check` job in CI does too.
