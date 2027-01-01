@@ -1,6 +1,6 @@
 # Golden slice
 
-The reference slice that new features copy. It builds slice 1 of [`sliced-feature-spec.md`](../sliced-feature-spec.md): the bulk-discount rule in a domain module, a handler that calls it, and a test.
+The template's example of a reference slice. This repo's own is under `## Golden slice` in `AGENTS.md`: copy that one. This example builds slice 1 of [`sliced-feature-spec.md`](../sliced-feature-spec.md): the bulk-discount rule in a domain module, a handler that calls it, and a test.
 
 | File                                         | Role    |
 | -------------------------------------------- | ------- |
@@ -11,4 +11,4 @@ The reference slice that new features copy. It builds slice 1 of [`sliced-featur
 
 Copy the structure, not the content: the rule lives once in the domain file, the handler imports it, and the tests are named after the criteria.
 
-A project that copies the template replaces this example with its own first real slice: it points the `## Golden slice` lines in `AGENTS.md` at the new files, then deletes this folder and its test. `checkGoldenSlice()` checks that every listed file exists and that the spec passes the slice check.
+A project that copies the template replaces this example with its own first real slice: it points the `## Golden slice` lines in `AGENTS.md` at the new files, then may delete this folder and its test. This repo keeps them. `checkGoldenSlice()` checks that every listed file exists and that the spec passes the slice check.

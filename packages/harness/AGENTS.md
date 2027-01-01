@@ -11,37 +11,37 @@ pnpm test:e2e                                  # slow drills, from the repo root
 
 ## Map
 
-| Path                          | What it is                                                                                    |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `src/repo.ts`                 | `repoRoot`: absolute path of the repository root.                                             |
-| `src/markdown.ts`             | Frontmatter, heading and table parsers for the docs tests.                                    |
-| `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()`, `checkSpecEvidence()`, `checkGoldenSlice()`.         |
-| `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
-| `src/models.ts`               | `checkModels()`: agents and Claude workflows match `docs/models.md`.                          |
-| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`; none stale. |
-| `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
-| `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
-| `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
-| `src/guardrails.ts`           | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                 |
-| `src/context-budget.ts`       | `checkContextBudget()`: `AGENTS.md` size cap and re-reads; `.claude/rules/` `paths:`.         |
-| `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                  |
-| `test/*.test.ts`              | Fast tests. Run in `pnpm check`.                                                              |
-| `test/*.e2e.test.ts`          | Slow drills. Run in `pnpm test:e2e` and CI.                                                   |
-| `test/hooks-helpers.ts`       | `runHook()` runs `.claude/hooks/run.sh` like Claude Code; fixture loaders.                    |
-| `test/fixtures/hooks/`        | Guard deny and allow cases, and the `review-record` transcript.                               |
-| `test/fixtures/mcp/`          | Hand-written good and bad `.mcp.json` configs; `cases.json` lists the bad ones.               |
-| `test/fixtures/guardrails/`   | Bad `.claude/settings.json` variants; `cases.json` lists them.                                |
-| `test/fixtures/pr-loop/`      | PR bodies for `scripts/pr-spec-path.mjs`; `spec-lines.json` lists the cases.                  |
-| `test/fixtures/retro/`        | `--input` JSON for `scripts/retro-collect.mjs`; `README.md` lists the expected counts.        |
-| `test/fixtures/slices/`       | Spec directories for `checkSpecSlices()`; `README.md` lists the cases.                        |
-| `test/fixtures/evidence/`     | A spec that passes `checkSpecEvidence()`; the test edits it per error case.                   |
-| `test/fixtures/golden-slice/` | Project roots for `checkGoldenSlice()`; `README.md` lists the cases.                          |
-| `test/golden-slice.test.ts`   | The golden slice's own test: the example spec's slice 1 (`docs/examples/golden-slice/`).      |
-| `test/fixtures/setup-check/`  | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`. |
-| `test/fixtures/template-sync` | A sync ledger and `--input` JSON for `scripts/template-sync.mjs`.                             |
-| `test/fixtures/pr-queue/`     | Fake `gh` and a ready PR for `scripts/pr-queue.mjs`; see its `README.md`.                     |
-| `vitest.config.ts`            | Fast config: excludes `*.e2e.test.ts`.                                                        |
-| `vitest.e2e.config.ts`        | Drill config: long timeouts, one file at a time.                                              |
+| Path                          | What it is                                                                                     |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/repo.ts`                 | `repoRoot`: absolute path of the repository root.                                              |
+| `src/markdown.ts`             | Frontmatter, heading and table parsers for the docs tests.                                     |
+| `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()`, `checkSpecEvidence()`, `checkGoldenSlice()`.          |
+| `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                      |
+| `src/models.ts`               | `checkModels()`: agents and Claude workflows match `docs/models.md`.                           |
+| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`; none stale.  |
+| `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                     |
+| `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                                |
+| `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                 |
+| `src/guardrails.ts`           | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                  |
+| `src/context-budget.ts`       | `checkContextBudget()`: `AGENTS.md` size cap and re-reads; `.claude/rules/` `paths:`.          |
+| `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, linked `node_modules`).                   |
+| `test/*.test.ts`              | Fast tests. Run in `pnpm check`.                                                               |
+| `test/*.e2e.test.ts`          | Slow drills. Run in `pnpm test:e2e` and CI.                                                    |
+| `test/hooks-helpers.ts`       | `runHook()` runs `.claude/hooks/run.sh` like Claude Code; fixture loaders.                     |
+| `test/fixtures/hooks/`        | Guard deny and allow cases, and the `review-record` transcript.                                |
+| `test/fixtures/mcp/`          | Hand-written good and bad `.mcp.json` configs; `cases.json` lists the bad ones.                |
+| `test/fixtures/guardrails/`   | Bad `.claude/settings.json` variants; `cases.json` lists them.                                 |
+| `test/fixtures/pr-loop/`      | PR bodies for `scripts/pr-spec-path.mjs`; `spec-lines.json` lists the cases.                   |
+| `test/fixtures/retro/`        | `--input` JSON for `scripts/retro-collect.mjs`; `README.md` lists the expected counts.         |
+| `test/fixtures/slices/`       | Spec directories for `checkSpecSlices()`; `README.md` lists the cases.                         |
+| `test/fixtures/evidence/`     | A spec that passes `checkSpecEvidence()`; the test edits it per error case.                    |
+| `test/fixtures/golden-slice/` | Project roots for `checkGoldenSlice()`; `README.md` lists the cases.                           |
+| `test/golden-slice.test.ts`   | The template example slice's test: the example spec's slice 1 (`docs/examples/golden-slice/`). |
+| `test/fixtures/setup-check/`  | Fake `gh` and recorded `gh api` scenarios for `scripts/setup-check.mjs`; see its `README.md`.  |
+| `test/fixtures/template-sync` | A sync ledger and `--input` JSON for `scripts/template-sync.mjs`.                              |
+| `test/fixtures/pr-queue/`     | Fake `gh` and a ready PR for `scripts/pr-queue.mjs`; see its `README.md`.                      |
+| `vitest.config.ts`            | Fast config: excludes `*.e2e.test.ts`.                                                         |
+| `vitest.e2e.config.ts`        | Drill config: long timeouts, one file at a time.                                               |
 
 ## Specs
 

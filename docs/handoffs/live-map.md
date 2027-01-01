@@ -170,7 +170,7 @@ No data, guide or survey behind these; they are judgment.
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | claude/project-thread-66utcv | 19  |
-| 9   | in review   | claude/project-thread-66utcv |     |
+| 9   | merged      | claude/project-thread-66utcv | 21  |
 | 2   | not started |                              |     |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
@@ -183,7 +183,7 @@ No data, guide or survey behind these; they are judgment.
 
 Start line: `Build slice 2 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-66utcv, uncommitted none, last `pnpm check` passed, next action merge slice 9, then the golden slice PR, then slice 2.
+Now: branch claude/project-thread-dmia0u, uncommitted none, last `pnpm check` passed, next action merge the golden slice PR, then build slice 2.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
