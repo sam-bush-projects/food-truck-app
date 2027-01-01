@@ -36,8 +36,9 @@ Ported from `sam-bush-projects/ai-bootstrap` (template PR 140). "PR <n>" below i
 - **Weekly run:** `retro.yml` passes the last full Monday to Sunday (UTC), worked out from the calendar and not from 7 days back. GitHub can start the Monday 15:00 UTC job hours late: the template's run of 2026-12-28 started around midnight UTC, and the issues of six repositories that share this workflow left out Monday 2026-12-21. The issue title names that Monday. `retro` step 1 gives both dates of the week when it runs the collector.
 - **Review rounds** come from the line that starts with `Reviewer (in session):`, after an optional bullet. A comment mark inside inline code opens no comment.
   - `not run` shows `0`, also when the line has a number.
-  - `round <n>` or `<n> rounds` shows `<n>`; with several, the highest.
+  - `round <n>`, `<n> rounds` or `1 round` shows `<n>`; with several, the highest.
   - Anything else, or no such line, shows `?`.
+  - Known gaps, both rare: `round 1 of 2 rounds` shows `2`, because the highest number wins. A comment mark in a fenced code block, or in inline code over several lines, opens a comment.
 
 ## Acceptance criteria
 
@@ -46,7 +47,7 @@ Test files are in `packages/harness/test/`. Fixtures are in `packages/harness/te
 - **AC-1:** Given PRs merged at 23:59 UTC on 2026-12-13 and at 00:00 UTC on 2026-12-14, when the collector runs with `--since 2026-12-07 --until 2026-12-13`, then only the first has a row, the totals count only it, and the heading is `## Retro data: 2026-12-07 to 2026-12-13`; without `--until`, both have rows. Given no PR in the range, then it prints `No PRs merged from 2026-12-07 to 2026-12-13.` and exits 0. — `retro-collect.test.ts`
 - **AC-2:** Given `--until` with no value, `--until 2026-13-40`, or an `--until` before `--since`, then it exits 1 with one stderr line starting `retro-collect:`. — `retro-collect.test.ts`
 - **AC-3:** Given `retro.yml`, when its date lines run with a fixed clock on Monday 2026-12-28, Tuesday 2026-12-29 or Sunday 2027-01-03 (UTC), then each time they give `--since 2026-12-21 --until 2026-12-27`, and the issue title ends with `2026-12-21`; given the `retro` skill, then step 1's collector command has `--until`. — `retro.test.ts`
-- **AC-4:** Given a description with a comment mark in inline code above `Reviewer (in session): pass, round 2 of 2`, then the row shows `2`. Given `pass, 3 rounds`, then `3`; `no blocking findings in round 1 or round 2`, then `2`; `3 rounds, the finding from round 1 is fixed`, then `3`; `not run: only Markdown`, then `0`; a sentence that only mentions the line, a real comment around it, or no line, then `?`. — `retro-collect.test.ts`
+- **AC-4:** Given a description with a comment mark in inline code (single or double backticks) above `Reviewer (in session): pass, round 2 of 2`, then the row shows `2`. Given `pass, 3 rounds`, then `3`; `pass, 1 round`, then `1`; `no blocking findings in round 1 or round 2`, then `2`; `3 rounds, the finding from round 1 is fixed`, then `3`; `not run: only Markdown`, then `0`; a sentence that only mentions the line, a real comment around it, or no line, then `?`. — `retro-collect.test.ts`
 - **AC-5 (live procedure):** After merge, run `pnpm retro:collect --since 2026-12-28 --until 2026-12-31` where `gh` is signed in. Expected: 2 PRs, 1 and 2, each with 2 rounds, without PR 17, which merged at 00:29 UTC on 2027-01-01. Then run it with `--until 2027-01-03`. Expected: PR 17 shows 0, PR 4 shows 1 and PR 18 shows 2. Results recorded below.
 
 ## Slices
@@ -72,6 +73,7 @@ Dated. The first two are the maintainer's, made in the template.
 - 2026-12-29: approved with the default: a week ends at midnight UTC.
 - 2026-12-29: AC-3 changed after that approval, from 7 days back to the last full calendar week, because of the late runs. The maintainer approved the change the same day.
 - 2027-01-01: ported under the maintainer's standing instruction to port every change merged into the template, which covers this repo since 2027-01-01. No new approval was asked: AC-1 to AC-4 are unchanged, and AC-5 is the same check on this repo's own PRs.
+- 2027-01-01: the maintainer approved counting `1 round` as `1` for this repo too, so the review-rounds rule and AC-4 changed after slice 2 merged. Ported from template PR 146, which also fixes inline code in double backticks and names the known gaps.
 
 ## Dependencies
 
