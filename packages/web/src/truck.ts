@@ -11,8 +11,8 @@ export type Truck = {
 };
 export type SignUp = Pick<Truck, "name" | "food" | "link">;
 
-const tidy = (value: string) => value.replace(/\s+/g, " ").trim();
-const words = (value: string, max: number) =>
+export const tidy = (value: string) => value.replace(/\s+/g, " ").trim();
+export const words = (value: string, max: number) =>
   [...value].length <= max && /[\p{L}\p{N}]/u.test(value);
 
 /** The link in its standard spelling, or `undefined`. A name before `@` can pose as another site. */

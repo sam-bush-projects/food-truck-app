@@ -18,7 +18,7 @@ function section(id: string, title: string, empty: string, stops: PublicStop[], 
         ${tag(stop, now)}
         <p class="soft">${stop.food}</p>
         <p>${stop.place}</p>
-        <p><strong>${times(stop)}</strong></p>
+        <p><strong>${times(stop, now)}</strong></p>
         <p>
           <a href="https://www.google.com/maps/dir/?api=1&amp;destination=${stop.lat},${stop.lon}"
             >Directions</a
@@ -140,6 +140,11 @@ export const STYLE = html`<style>
   }
 </style>`;
 
+/** What a page with a map loads. */
+export const MAP_ASSETS = html`<link rel="stylesheet" href="/vendor/maplibre-gl.css" />
+  <script src="/vendor/pmtiles.js" defer></script>
+  <script type="module" src="/map.js"></script>`;
+
 export function publicPage(stops: PublicStop[], now: number) {
   const open = stops.filter((stop) => stop.state === "open");
   const later = stops.filter((stop) => stop.state === "planned");
@@ -149,10 +154,7 @@ export function publicPage(stops: PublicStop[], now: number) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>${SITE_NAME}</title>
-        <link rel="stylesheet" href="/vendor/maplibre-gl.css" />
-        ${STYLE}
-        <script src="/vendor/pmtiles.js" defer></script>
-        <script type="module" src="/map.js"></script>
+        ${MAP_ASSETS} ${STYLE}
       </head>
       <body>
         <header>

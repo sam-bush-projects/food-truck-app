@@ -1,12 +1,12 @@
 // The map's pins as GeoJSON, built from the public stops.
-import { clock, weekday } from "./denver-time.ts";
+import { clock, day } from "./denver-time.ts";
 import type { PublicStop } from "./public-stops.ts";
 import { isLate } from "./stop-state.ts";
 
 function label(stop: PublicStop, now: number): string {
   if (stop.state === "open") return `Until ${clock.format(stop.endsAt)}`;
   if (isLate(stop, now)) return "Not here yet";
-  return `${weekday.format(stop.startsAt)} ${clock.format(stop.startsAt)}`;
+  return `${day(stop.startsAt, now)} ${clock.format(stop.startsAt)}`;
 }
 
 export function mapData(stops: PublicStop[], now: number) {

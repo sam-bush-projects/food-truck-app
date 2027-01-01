@@ -203,9 +203,33 @@ Red, by `test-writer`: `truck-signup.test.ts` (AC-14: success, saved as waiting 
 
 Docs: `packages/web/AGENTS.md`; `docs/setup.md` (`ADMIN_EMAIL`).
 
-### Slices 5 to 8, in outline
+### Slices 5 and 11: the owner's schedule (AC-17 to AC-19)
 
-- **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing. The page shows only the weekday: add the date to stops a week or more ahead.
+Planned 2027-01-01 by the main session, from the outline. Aim for 400 core lines, tests and docs included; the tests get at most 180. Built whole, it measured 670 core lines, over the cap of 600. So slice 5 is posting a stop (AC-17, AC-18), and slice 11, built next, is everything about `/schedule/:id` (AC-19): `cancelled_at`, `toDenver()`, and the change form. The text below covers both.
+
+Plain HTML forms, private like slice 4 (`privatePages()`, `requireAccount()`). An account without a truck is sent to `/my-truck` (303) from every route.
+
+| Route                                                       | Reply                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /schedule`                                             | the truck's stops that aren't ended or cancelled, by start, each with its state, a "Change" link and a "Cancel" button; then the form |
+| `POST /schedule` (`place`, `lat`, `lon`, `start`, `end`)    | 303 to `/schedule`. Bad: 400, the form again with what was typed and a message per problem, starting with its label ("End: …")        |
+| `GET /schedule/:id`, `POST /schedule/:id` (the same fields) | the form filled in; saving is checked like a new stop, without comparing it with itself                                               |
+| `POST /schedule/:id/cancel`                                 | 303 to `/schedule`                                                                                                                    |
+
+Another truck's stop, an unknown, an ended or a cancelled one: 404 on all three `:id` routes. Changing an open stop: 400, because an open pin means the truck checked in at that place. Cancelling an open stop is allowed and takes the pin down.
+
+- `schedule.ts` (domain): `LAUNCH_AREA`, `truckStops()`, `saveStop()` (new or changed), `cancelStop()`. Every query filters by truck. The check and the write are in one `transaction()`. Messages start with Place (1 to 100 characters, a guess, with a letter or a number, tidied like a truck's name: export `tidy` and `words` from `truck.ts`), Point, Start or End. Exactly 16 hours, a start in the past and back-to-back stops are allowed. The overlap message goes under Start and names the other stop.
+- `db.ts`: append a migration, `ALTER TABLE stops ADD COLUMN cancelled_at INTEGER`. `public-stops.ts` leaves cancelled stops out.
+- `denver-time.ts`: `fromDenver("2027-05-12T17:00")` gives epoch ms or `undefined`, `toDenver(ms)` the reverse, for `datetime-local` fields. Use `Temporal`, which Node 26 has (add `ESNext.Temporal` to `lib` in the web `tsconfig.json`), with its default for the hour a clock change skips or repeats. `times(stop, now)` and the map label add the date ("Wed, May 19") when the start is over 6 days ahead, so a weekday always means the next one.
+- `schedule-page.ts`, `schedule-routes.ts`; `/my-truck` links to `/schedule`, except for a refused truck.
+- **Choosing the point:** `public/map.js` gains `startPicker()`, sharing the loading code with `startMap()`. A tap on the map sets a pin and fills the `lat` and `lon` fields (5 decimals); a filled form starts with its pin. The two fields show until the map loads, and stay if it fails, so the form works without the map. They aren't `required`: a hidden empty field would block the form with no message.
+
+Red, by `test-writer`: `schedule.test.ts` (the map above; AC-18 covers each reason plus the allowed limits, and the same rules on a change; AC-19 also covers ended, cancelled and open stops, signed out 401, and that a cancelled stop leaves `GET /api/stops`), one picker test for success and one for failure with the fakes of `map-fallback.test.ts` (move them to `test/helpers/` only if that is shorter), and a date a week ahead.
+
+Docs: `packages/web/AGENTS.md`.
+
+### Slices 6 to 8, in outline
+
 - **6, check-in (390):** `stop-state.ts` gains `leftAt` and `backSoonUntil`; `check-in.ts`, `check-in-routes.ts`. "Today" is the Denver date.
 - **7, "Not here" (330):** `not-here.ts`, `not-here-routes.ts`; `stop-state.ts` gains `askedAt`. A report is new only if its cookie and its network hash are both new. An hourly timer deletes old reports.
 - **8, weekly repeats (250):** `repeat.ts`. The next 4 dates are ordinary stop rows, unique on repeat and date, topped up on schedule reads, at start and hourly.
@@ -237,17 +261,18 @@ No data, guide or survey behind these; they are judgment.
 | 10  | merged      | claude/project-thread-dmia0u | 24  |
 | 2   | merged      | claude/project-thread-dmia0u | 35  |
 | 3   | merged      | claude/project-thread-72aid5 | 36  |
-| 4   | in review   | claude/project-thread-gcgbqp |     |
-| 5   | not started |                              |     |
+| 4   | merged      | claude/project-thread-gcgbqp | 37  |
+| 5   | in review   | claude/project-thread-izub8y |     |
+| 11  | not started |                              |     |
 | 6   | not started |                              |     |
 | 7   | not started |                              |     |
 | 8   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 5 of docs/specs/live-map.md`, in a new session from latest main.
+Start line: `Build slice 11 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-gcgbqp, uncommitted none, last `pnpm check` passed, next action merge slice 4, then slice 5; follow-ups: refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
+Now: branch claude/project-thread-izub8y, uncommitted none, last `pnpm check` passed, next action merge slice 5, then slice 11; follow-ups: choosing a stop's point without tapping, tell the approver about new trucks, refresh an open page, spread pins at one place, tests for the start-up refusals and `smtpMailer()`, mail over TLS and the visitor's real address in the `deploy` spec, AC-8 after merge.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 
@@ -261,4 +286,13 @@ Follow-ups from slice 3:
 - No automated test covers the start-up refusals in `server.ts` or `smtpMailer()` in `mailer.ts`. A small PR of its own, or the `deploy` spec, can add them.
 - The `deploy` spec must use `smtps://` or require TLS for mail: with `smtp://`, mail is encrypted only if the mail server offers it. It must also supply the visitor's real network address, or everyone behind the tunnel shares 20 sign-in links an hour.
 
-Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.
+Follow-up from slice 4:
+
+- The approver gets no message when a truck signs up. They have to look at `/approvals`. The `alerts` spec can add an email.
+
+Follow-ups from slice 5:
+
+- The owner's map needs a tap: with only a keyboard or a screen reader there is no way to set the point once the map has loaded, because the two fields are hidden.
+- No automated test runs the map in a real browser. Slice 5 was tried by hand in Chromium, at phone size, with the real map file.
+
+Lessons: to sign in while developing, open `http://localhost:3000/sign-in` and take the link from the terminal; to approve trucks, start with `ADMIN_EMAIL` set. New owner pages use `requireAccount()` (`auth/access.ts`), `privatePages()` (`auth/routes.ts`), and `page()` and `form()` (`auth/pages.ts`). A page that lets the owner choose a point uses the picker in `public/map.js`. In a cloud container, install Node 26 first (`nvm install 26`). The project needs Node 26 (`.nvmrc`). Estimates must count tests, package config and docs, not only `src/`: run `pnpm slice:size` early. hono is 5.x: check its API in `node_modules`.

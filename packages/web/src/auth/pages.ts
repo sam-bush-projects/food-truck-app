@@ -1,4 +1,4 @@
-// The sign-in pages, and the frame the other private pages share: plain forms, no script.
+// The sign-in pages, and the frame the other private pages share: plain forms. Only the schedule has a script.
 import { html } from "hono/html";
 import { SITE_NAME, STYLE } from "../public-page.ts";
 
@@ -15,13 +15,13 @@ const FORM_STYLE = html`<style>
 </style>`;
 
 // HTML lets `head` and `body` be left out.
-export const page = (content: unknown, title = "Sign in") =>
+export const page = (content: unknown, title = "Sign in", head: unknown = "") =>
   html`<!doctype html>
     <html lang="en">
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>${title} · ${SITE_NAME}</title>
-      ${STYLE} ${FORM_STYLE}
+      ${STYLE} ${FORM_STYLE} ${head}
       <header><h1>${SITE_NAME}</h1></header>
       <main>
         <h2>${title}</h2>

@@ -80,7 +80,8 @@ People can't tell which food trucks are open right now, and truck owners repeat 
 | 2   | AC-5, AC-7, AC-8                 | The map with pins, served from our own server.                                                                     | 350             |
 | 3   | AC-9, AC-10, AC-11, AC-12, AC-13 | Owner sign-in by email link.                                                                                       | 390             |
 | 4   | AC-14, AC-15, AC-16              | Truck sign-up with approval. One slice: a sign-up nobody can approve has no use.                                   | 330             |
-| 5   | AC-17, AC-18, AC-19              | The owner's schedule.                                                                                              | 370             |
+| 5   | AC-17, AC-18                     | The owner's schedule: post a stop, with its point picked on a map.                                                 | 390             |
+| 11  | AC-19                            | Built right after slice 5: change or cancel a stop.                                                                | 220             |
 | 6   | AC-22, AC-23, AC-24, AC-25       | Check-in and the other one-tap buttons. One slice: they share one state rule and one owner screen.                 | 390             |
 | 7   | AC-26, AC-27, AC-28, AC-29       | "Not here" reports.                                                                                                | 330             |
 | 8   | AC-20, AC-21                     | Weekly repeats.                                                                                                    | 250             |
@@ -172,6 +173,8 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: a refused ask for a sign-in link doesn't count towards the limits. One whose email failed does.
 - 2027-01-01: a truck's food is required, up to 100 characters. Its name and food need a letter or a number. Its link has at most 300 characters and no user name or password, which can make it look like another site. The lengths are guesses.
 - 2027-01-01: approving or refusing a truck is final on the site, and a refused account can't sign up another truck. Only a change in the database undoes it.
+- 2027-01-01: slice 5 measured 670 lines, over the cap of 600, so AC-19 moved to a new slice 11, built right after it. No criterion changed.
+- 2027-01-01: a stop's place has at most 100 characters, with a letter or a number, and a stop ends within a year, which catches a mistyped year. Both numbers are guesses. Stops over 6 days ahead show their date, for customers too, because "Wed" alone would mean the next one.
 
 ## Dependencies
 
