@@ -1,0 +1,9 @@
+# Everything is left out, then what the image needs is let back in.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!packages/web/package.json
+!packages/web/src
+!packages/web/public
+!packages/web/map

@@ -7,5 +7,7 @@ export default defineConfig({
     setupFiles: ["@ai-bootstrap/test-utils/network-guard"],
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    // The image build would starve the real server's start-up time limit.
+    fileParallelism: false,
   },
 });

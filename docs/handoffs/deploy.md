@@ -40,7 +40,7 @@ Source:
 
 1. `app.ts`: `GET /healthz` without the limit. A small query on a real table. No error detail, `Cache-Control: no-store`.
 2. `server.ts`: on `SIGTERM`, close the server, then the database, then exit 0. After 3 seconds, close open connections.
-3. `packages/web/Dockerfile`, two stages from `node:26-slim` pinned by digest. Production dependencies only, `--ignore-scripts`. Map file by `ADD --checksum`. Data in `/data`, owned by 1000. `USER 1000:1000`, `CMD` in exec form, source label.
+3. `packages/web/Dockerfile`, two stages from `node:26-slim` pinned by digest. Production dependencies only, `--ignore-scripts`. The map file is copied from `packages/web/map/`. Data in `/data`, owned by 1000. `USER 1000:1000`, `CMD` in exec form, source label.
 4. `packages/web/Dockerfile.dockerignore`: ignore everything, then allow what the image needs.
 5. `.github/workflows/release.yml`: on pull requests and on pushes to `main` that touch `packages/web/**`, `deploy/**` or `pnpm-lock.yaml`. Job `image` builds and tests. Job `publish` runs only on `main`, pushes the tested image, and is the only one with `packages: write`. Actions pinned to commits.
 6. Docs: `packages/web/AGENTS.md`, `docs/testing.md`, `docs/setup.md`.
@@ -69,7 +69,7 @@ Source:
 
 ### Answers
 
-- **Map file:** the agent publishes the file made for `live-map` as a release of this repository. The approved spec names it.
+- **Map file:** kept in the repository, at `packages/web/map/map.pmtiles` (7.9 MB). A cloud thread can't create GitHub releases.
 - **Image test:** in `pnpm test:e2e` and in `release.yml`.
 - **Backup upload:** a Node script that calls a pinned `rclone` in the site image, so one script covers every failure in AC-13.
 - **Cluster facts:** the same cluster as the owner's public `job-alerts` repository. Its `deploy/k8s/README.md` shows the ingress controller's labels, that network policies are enforced, how the release job reaches the cluster, and the commands to copy.
@@ -84,20 +84,23 @@ Source:
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
-| 4   | not started |        |     |
-| 5   | not started |        |     |
+| #   | State       | Branch                       | PR  |
+| --- | ----------- | ---------------------------- | --- |
+| 1   | in review   | claude/project-thread-liyc75 |     |
+| 2   | not started |                              |     |
+| 3   | not started |                              |     |
+| 4   | not started |                              |     |
+| 5   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/deploy.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-liyc75, uncommitted none, last `pnpm check` passed, next action build slice 1.
+Now: branch claude/project-thread-liyc75, uncommitted none, last `pnpm check` passed, next action merge slice 1, make the image public on GitHub (`docs/setup.md`), then build slice 2.
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 
-Lessons: none yet.
+Lessons:
+
+- In a cloud thread, start Docker with `dockerd` first. The image build there needs the sandbox's proxy and certificate: build a temporary copy of the `Dockerfile` with both added, then run the image test with `IMAGE=<name>`. Never commit that copy.
+- `pnpm test:e2e` builds the image, so the `check` job in CI does too.

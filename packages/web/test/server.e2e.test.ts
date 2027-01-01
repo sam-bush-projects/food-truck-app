@@ -1,64 +1,68 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { openDatabase } from "../src/db.ts";
+import { addAccount, addStop, addTruck, openDatabase } from "../src/db.ts";
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 
-describe("live-map", () => {
-  const dirs: string[] = [];
-  const servers: ChildProcess[] = [];
+const dirs: string[] = [];
+const servers: ChildProcess[] = [];
 
-  afterEach(async () => {
-    for (const server of servers.splice(0)) await stop(server);
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+afterEach(async () => {
+  for (const server of servers.splice(0)) await stop(server);
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+/** Stops a server and waits until its process is gone. */
+async function stop(server: ChildProcess): Promise<void> {
+  if (server.exitCode !== null || server.signalCode !== null) return;
+  const exited = once(server, "exit");
+  server.kill("SIGTERM");
+  // So that a server that ignores SIGTERM can't hang the cleanup.
+  const timer = setTimeout(() => server.kill("SIGKILL"), 5_000);
+  await exited;
+  clearTimeout(timer);
+}
+
+/** Starts the server on a free port and returns its address once it is listening. */
+async function start(env: NodeJS.ProcessEnv): Promise<{ server: ChildProcess; url: string }> {
+  const server = spawn(process.execPath, ["src/server.ts"], {
+    cwd: packageDir,
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
   });
-
-  /** Stops a server and waits until its process is gone. */
-  async function stop(server: ChildProcess): Promise<void> {
-    if (server.exitCode !== null || server.signalCode !== null) return;
-    const exited = once(server, "exit");
-    server.kill("SIGTERM");
-    await exited;
-  }
-
-  /** Starts the server on a free port and returns its address once it is listening. */
-  async function start(env: NodeJS.ProcessEnv): Promise<{ server: ChildProcess; url: string }> {
-    const server = spawn(process.execPath, ["src/server.ts"], {
-      cwd: packageDir,
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    servers.push(server);
-    let output = "";
-    let errors = "";
-    const url = await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error(`server did not start in 10 s:\n${output}${errors}`)),
-        10_000,
-      );
-      server.stderr.on("data", (chunk) => (errors += String(chunk)));
-      server.stdout.on("data", (chunk) => {
-        output += String(chunk);
-        const match = /listening on (http:\/\/127\.0\.0\.1:\d+)/.exec(output);
-        if (match?.[1]) {
-          clearTimeout(timer);
-          resolve(match[1]);
-        }
-      });
-      server.on("exit", (code) => {
+  servers.push(server);
+  let output = "";
+  let errors = "";
+  const url = await new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`server did not start in 10 s:\n${output}${errors}`)),
+      10_000,
+    );
+    server.stderr.on("data", (chunk) => (errors += String(chunk)));
+    server.stdout.on("data", (chunk) => {
+      output += String(chunk);
+      const match = /listening on (http:\/\/127\.0\.0\.1:\d+)/.exec(output);
+      if (match?.[1]) {
         clearTimeout(timer);
-        reject(new Error(`server exited with ${code} before listening:\n${errors}`));
-      });
+        resolve(match[1]);
+      }
     });
-    return { server, url };
-  }
+    server.on("exit", (code) => {
+      clearTimeout(timer);
+      reject(new Error(`server exited with ${code} before listening:\n${errors}`));
+    });
+  });
+  return { server, url };
+}
 
+describe("live-map", () => {
   /** Checks the page and returns the public stops. */
   async function visit(url: string): Promise<unknown[]> {
     const page = await fetch(`${url}/`);
@@ -123,5 +127,39 @@ describe("live-map", () => {
       INSERT INTO repeats VALUES (1, 1, 'C', 40.23, -111.66, '2027-01-06T17:00', '2027-01-06T20:00', NULL)`);
     await start({ ...cleanEnv(), DATABASE_PATH: path, HOST: "127.0.0.1", PORT: "0" });
     await expect.poll(() => db.prepare("SELECT id FROM stops").all()).toHaveLength(4);
+  });
+});
+
+describe("deploy", () => {
+  it("AC-3: SIGTERM exits with code 0 within 5 seconds, and a saved stop survives", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "deploy-"));
+    dirs.push(dir);
+    const path = join(dir, "food-truck-map.db");
+    const env = { ...cleanEnv(), DATABASE_PATH: path, HOST: "127.0.0.1", PORT: "0" };
+    const first = await start(env);
+
+    const db = openDatabase(path);
+    const accountId = addAccount(db, "owner@sample.invalid");
+    const truck = { accountId, name: "A", food: "B", link: "", status: "approved" as const };
+    const times = { startsAt: Date.now() + 3_600_000, endsAt: Date.now() + 7_200_000 };
+    const place = { truckId: addTruck(db, truck), place: "Saved corner", lat: 40.23, lon: -111.66 };
+    addStop(db, { ...place, ...times, checkedInAt: null });
+    db.close();
+
+    // A request that never finishes must not hold the server open.
+    const socket = connect(Number(new URL(first.url).port), "127.0.0.1");
+    socket.on("error", () => {}); // the server may reset it
+    await once(socket, "connect");
+    socket.write("GET / HTTP/1.1\r\nHost: localhost\r\n");
+    await (await fetch(`${first.url}/api/stops`)).text(); // the server has had time to read it
+
+    const exited = once(first.server, "exit", { signal: AbortSignal.timeout(5_000) });
+    first.server.kill("SIGTERM");
+    expect(await exited).toEqual([0, null]); // [exit code, signal]
+    socket.destroy();
+
+    const second = await start(env);
+    const api = await fetch(`${second.url}/api/stops`);
+    expect(await api.text()).toContain("Saved corner");
   });
 });

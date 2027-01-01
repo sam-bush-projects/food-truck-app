@@ -11,6 +11,8 @@
 | integration (optional) | `test/**/*.int.test.ts`                      | `pnpm test:int` | CI             | local services only (Docker)     |
 | e2e                    | `test/**/*.e2e.test.ts`                      | `pnpm test:e2e` | CI             | local hosts only (network guard) |
 
+`packages/web`'s e2e tests also need Docker: they build the site's image (which downloads packages inside the build) unless `IMAGE` names a built one, and fail without Docker.
+
 Built in this template: **unit** and **e2e**. The **fixture** and **integration** tiers are conventions for projects that need them (see below).
 
 ## Picking a tier

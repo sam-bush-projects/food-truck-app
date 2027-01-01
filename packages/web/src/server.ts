@@ -40,6 +40,15 @@ const app = createApp({
   ...(process.env["HASH_KEY"] ? { hashKey: process.env["HASH_KEY"] } : {}),
 });
 
-serve({ fetch: app.fetch, hostname, port }, (address) => {
+const server = serve({ fetch: app.fetch, hostname, port }, (address) => {
   console.log(`listening on http://${hostname}:${address.port}`);
+});
+
+// Docker and Kubernetes stop the site with SIGTERM: let requests finish, but not for long.
+process.once("SIGTERM", () => {
+  server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+  setTimeout(() => "closeAllConnections" in server && server.closeAllConnections(), 3_000);
 });

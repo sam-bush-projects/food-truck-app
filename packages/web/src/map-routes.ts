@@ -16,9 +16,9 @@ const FILES = {
   "/vendor/pmtiles.js": "node_modules/pmtiles/dist/pmtiles.js",
 };
 
-/** The `MAP_FILE` setting, or a file in the package's `data/` folder. */
+/** The `MAP_FILE` setting, or the file kept in the package's `map/` folder. */
 export function mapFilePath(): string {
-  return process.env["MAP_FILE"] || inPackage("data/map.pmtiles");
+  return process.env["MAP_FILE"] || inPackage("map/map.pmtiles");
 }
 
 export function addMapRoutes(app: Hono, limit: MiddlewareHandler, mapFile: string): void {

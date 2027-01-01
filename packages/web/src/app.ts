@@ -32,6 +32,16 @@ export function createApp(deps: Deps): Hono {
   const limit = rateLimit(now, clientAddress);
   app.use(securityHeaders);
   app.use(sameSiteOnly(publicUrl));
+  // Outside the request limits, so that frequent health checks are never refused.
+  app.get("/healthz", (c) => {
+    c.header("Cache-Control", "no-store");
+    try {
+      db.prepare("SELECT 1 FROM accounts LIMIT 1").get();
+      return c.text("ok");
+    } catch {
+      return c.text("unavailable", 503);
+    }
+  });
   const signIn = { clientAddress, publicUrl, sendMail, hashKey, adminEmail };
   addSignInRoutes(app, { db, now, limit, ...signIn });
   addTruckRoutes(app, { db, now, limit, adminEmail });
