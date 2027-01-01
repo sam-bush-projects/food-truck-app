@@ -285,7 +285,8 @@ function mergedIn(pr, { since, until }) {
  * @param {string | null | undefined} body
  */
 function reviewRounds(body) {
-  const text = (body ?? "").replace(/(`[^`\r\n]*`)|<!--[\s\S]*?-->/g, (_, code) => code ?? "");
+  // A comment becomes a space, so the text around it can't join into a new comment mark.
+  const text = (body ?? "").replace(/(`[^`\r\n]*`)|<!--[\s\S]*?-->/g, (_, code) => code ?? " ");
   const verdict = /^[ \t]*(?:[-*+] +)?Reviewer \(in session\):[ \t]*(.*)/m.exec(text)?.[1] ?? "";
   if (/^not run\b/.test(verdict)) return "0";
   const rounds = [...verdict.matchAll(/\bround (\d+)|\b(\d+) rounds\b/g)].map((match) =>
