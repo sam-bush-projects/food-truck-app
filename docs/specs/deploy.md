@@ -130,6 +130,7 @@ Product-owner decisions, dated.
 
 - 2026-12-31 (from the agreed brief): own server behind a tunnel, so its address stays hidden; containers; backups kept elsewhere; an outage alert; under $25 a month.
 - 2027-01-01: spec approved, with the slices in order and the default answer to every open question. The address is trucks.samuelbush.me for now.
+- 2027-01-01: the street map file is kept in this repository, not in a GitHub release. Each map update adds about 8 MB to the history for good.
 
 ## Dependencies
 
