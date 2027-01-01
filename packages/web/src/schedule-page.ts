@@ -6,12 +6,16 @@ import { backSoon, clock, times, toDenver, weekday } from "./denver-time.ts";
 import { input, messages } from "./owner-page.ts";
 import { MAP_ASSETS } from "./public-page.ts";
 import { canChange, type OwnStop, type TypedStop } from "./schedule.ts";
+import { ANSWER_TIME } from "./stop-state.ts";
 
 // The map's files are for choosing the point.
 const HEAD = html`${MAP_ASSETS}
   <style>
     li {
       border: 1px solid #ddd;
+    }
+    #asked form {
+      margin-bottom: 16px;
     }
     textarea {
       font: inherit;
@@ -52,6 +56,7 @@ function stopForm(action: string, typed: TypedStop, wrong: string[]) {
 const EMPTY: TypedStop = { place: "", lat: "", lon: "", start: "", end: "" };
 
 const LABELS: Record<Action, string> = {
+  "still-here": "Yes, we're still here",
   here: "We're here",
   "more-time": "Add 30 minutes",
   "back-soon": "Back soon",
@@ -63,6 +68,7 @@ const LABELS: Record<Action, string> = {
 function stateText(stop: OwnStop) {
   if (stop.leftAt !== null) return "You've left";
   if (stop.state === "back-soon") return backSoon(stop.backSoonUntil!);
+  if (stop.state === "unconfirmed") return "Not confirmed";
   return stop.state === "open" ? "Open" : "Planned";
 }
 
@@ -73,6 +79,19 @@ const tapForm = (stop: OwnStop, action: Action) =>
     html`${action === "more-time" ? html`<input type="hidden" name="end" value="${stop.endsAt}" />` : ""}
       <button>${LABELS[action]}</button>`,
   );
+
+// What "Not here" reports ask, above the list. `map.js` keeps it up to date.
+function question(stop: OwnStop) {
+  const seen =
+    stop.state === "unconfirmed"
+      ? 'Customers now see "Not confirmed".'
+      : `From ${clock.format(stop.askedAt! + ANSWER_TIME)} customers will see "Not confirmed".`;
+  return html`<p>
+      <strong>Customers say you're not at ${stop.place}. Are you still there?</strong>
+    </p>
+    <p>${seen}</p>
+    ${tapForm(stop, "still-here")}`;
+}
 
 // The button is shown by `map.js`, which makes it work.
 function post({ id, place, endsAt }: OwnStop, now: number) {
@@ -105,7 +124,9 @@ export function schedulePage(
         <p><strong>${times(stop, now)}</strong></p>
         ${canChange(stop) ? html`<p><a href="/schedule/${stop.id}">Change</a></p>` : ""}
         ${stop.state === "open" ? post(stop, now) : ""}
-        ${taps(stop, now).map((action) => tapForm(stop, action))}
+        ${taps(stop, now)
+          .filter((action) => action !== "still-here")
+          .map((action) => tapForm(stop, action))}
         ${stop.leftAt === null ? cancel(stop) : ""}
       </li>`,
   );
@@ -115,7 +136,10 @@ export function schedulePage(
       </ul>`
     : html`<p>No stops are planned yet.</p>`;
   return page(
-    html`${messages(refused)} ${list}
+    html`${messages(refused)}
+      <p id="stale" hidden>This page may be out of date. Reload it to check.</p>
+      <div id="asked">${stops.filter((stop) => stop.askedAt !== null).map(question)}</div>
+      ${list}
       <h3>Add a stop</h3>
       ${stopForm("/schedule", typed, wrong)}`,
     "My schedule",

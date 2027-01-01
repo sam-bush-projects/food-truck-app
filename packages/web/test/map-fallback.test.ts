@@ -185,6 +185,15 @@ describe("live-map", () => {
     },
   );
 
+  it("AC-26: refresh: an open schedule page reads its own path, and no pins", async () => {
+    const { refresh } = await import("../public/map.js");
+    const [list, stale, paths] = [{ innerHTML: "old" }, { hidden: false }, [] as string[]];
+    const fetch = async (path: string) => (paths.push(path), new Response("new"));
+    const parse = (innerHTML: string) => ({ innerHTML });
+    await refresh({ fetch, parse, list, stale, path: "/schedule" });
+    expect([paths, list.innerHTML, stale.hidden]).toEqual([["/schedule"], "new", true]);
+  });
+
   it("AC-7: when the map file is there, a range request gets exactly those bytes", async () => {
     const mapFile = join(dir, "map.pmtiles");
     writeFileSync(mapFile, "0123456789");

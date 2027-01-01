@@ -4,6 +4,7 @@ import { createApp } from "./app.ts";
 import { databasePath, openDatabase } from "./db.ts";
 import { normalEmail } from "./auth/sign-in.ts";
 import { printMail, smtpMailer } from "./mailer.ts";
+import { deleteReportsHourly } from "./not-here.ts";
 
 const hostname = process.env["HOST"] || "127.0.0.1";
 const port = Number(process.env["PORT"] || 3000);
@@ -22,8 +23,11 @@ if (!smtpUrl && scheme(publicUrl) === "https:") {
   throw new Error("An https PUBLIC_URL needs SMTP_URL, or sign-in links only reach the terminal");
 }
 
+const db = openDatabase(databasePath());
+deleteReportsHourly(db, Date.now);
+
 const app = createApp({
-  db: openDatabase(databasePath()),
+  db,
   now: Date.now,
   clientAddress: (c) => getConnInfo(c).remote.address,
   publicUrl,

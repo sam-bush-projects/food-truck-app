@@ -43,6 +43,15 @@ const MIGRATIONS = [
   `ALTER TABLE stops ADD COLUMN cancelled_at INTEGER;`,
   `ALTER TABLE stops ADD COLUMN left_at INTEGER;
    ALTER TABLE stops ADD COLUMN back_soon_until INTEGER;`,
+  `ALTER TABLE stops ADD COLUMN asked_at INTEGER;
+   CREATE TABLE not_here_reports (
+     stop_id INTEGER NOT NULL REFERENCES stops (id) ON DELETE CASCADE,
+     visitor_hash TEXT NOT NULL,
+     network_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     UNIQUE (stop_id, visitor_hash),
+     UNIQUE (stop_id, network_hash)
+   );`,
 ];
 
 /** The `DATABASE_PATH` setting, or a file in the package's `data/` folder. */

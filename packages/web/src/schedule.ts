@@ -25,7 +25,8 @@ export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnS
   const rows = db
     .prepare(
       `SELECT id, place, lat, lon, starts_at AS startsAt, ends_at AS endsAt,
-              checked_in_at AS checkedInAt, left_at AS leftAt, back_soon_until AS backSoonUntil
+              checked_in_at AS checkedInAt, left_at AS leftAt, back_soon_until AS backSoonUntil,
+              asked_at AS askedAt
        FROM stops WHERE truck_id = ? AND cancelled_at IS NULL ORDER BY starts_at, id`,
     )
     .all(truckId) as Omit<OwnStop, "state">[];

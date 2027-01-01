@@ -19,7 +19,7 @@ export type PublicStop = {
 };
 
 type Row = Omit<PublicStop, "state" | "backSoonUntil"> &
-  Required<Pick<StopTimes, "checkedInAt" | "leftAt" | "backSoonUntil">>;
+  Required<Pick<StopTimes, "checkedInAt" | "leftAt" | "backSoonUntil" | "askedAt">>;
 
 /** Sorted by start time. */
 export function publicStops(db: DatabaseSync, now: number): PublicStop[] {
@@ -28,14 +28,14 @@ export function publicStops(db: DatabaseSync, now: number): PublicStop[] {
       `SELECT stops.id, trucks.name AS truck, trucks.food, stops.place, stops.lat, stops.lon,
               stops.starts_at AS startsAt, stops.ends_at AS endsAt,
               stops.checked_in_at AS checkedInAt, stops.left_at AS leftAt,
-              stops.back_soon_until AS backSoonUntil
+              stops.back_soon_until AS backSoonUntil, stops.asked_at AS askedAt
        FROM stops JOIN trucks ON trucks.id = stops.truck_id
        WHERE trucks.status = 'approved' AND stops.cancelled_at IS NULL
        ORDER BY stops.starts_at, stops.id`,
     )
     .all() as Row[];
-  return rows.flatMap(({ checkedInAt, leftAt, backSoonUntil, ...stop }) => {
-    const state = stopState({ ...stop, checkedInAt, leftAt, backSoonUntil }, now);
+  return rows.flatMap(({ checkedInAt, leftAt, backSoonUntil, askedAt, ...stop }) => {
+    const state = stopState({ ...stop, checkedInAt, leftAt, backSoonUntil, askedAt }, now);
     if (state === "ended") return [];
     return [{ ...stop, state, ...(state === "back-soon" && { backSoonUntil: backSoonUntil! }) }];
   });

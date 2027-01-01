@@ -6,6 +6,7 @@ import { printMail, type SendMail } from "./mailer.ts";
 import { mapData } from "./map-data.ts";
 import { addMapRoutes, mapFilePath } from "./map-routes.ts";
 import { randomKey } from "./network-hash.ts";
+import { addNotHereRoutes } from "./not-here-routes.ts";
 import { publicPage } from "./public-page.ts";
 import { publicStops } from "./public-stops.ts";
 import { rateLimit, type ClientAddress } from "./rate-limit.ts";
@@ -35,6 +36,7 @@ export function createApp(deps: Deps): Hono {
   addSignInRoutes(app, { db, now, limit, ...signIn });
   addTruckRoutes(app, { db, now, limit, adminEmail });
   addScheduleRoutes(app, { db, now, limit });
+  addNotHereRoutes(app, { db, now, limit, clientAddress, hashKey });
   // Their own, higher count: one visitor panning the map makes many range requests.
   addMapRoutes(app, rateLimit(now, clientAddress, 3000), mapFile);
   app.get("/", limit, (c) => {

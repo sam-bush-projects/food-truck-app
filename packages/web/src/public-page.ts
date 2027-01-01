@@ -1,12 +1,13 @@
 import { html } from "hono/html";
 import { backSoon, times } from "./denver-time.ts";
 import type { PublicStop } from "./public-stops.ts";
-import { isLate } from "./stop-state.ts";
+import { isLate, isReportable } from "./stop-state.ts";
 
 export const SITE_NAME = "Food Truck Map";
 
 function tag(stop: PublicStop, now: number) {
   if (stop.state === "open") return html`<p class="tag open">Open</p>`;
+  if (stop.state === "unconfirmed") return html`<p class="tag">Not confirmed</p>`;
   if (stop.backSoonUntil) return html`<p class="tag">${backSoon(stop.backSoonUntil)}</p>`;
   return isLate(stop, now) ? html`<p class="tag">Not here yet</p>` : "";
 }
@@ -25,6 +26,7 @@ function section(id: string, title: string, empty: string, stops: PublicStop[], 
             >Directions</a
           >
         </p>
+        ${isReportable(stop.state) ? html`<p><a href="/stops/${stop.id}/not-here">Truck not here?</a></p>` : ""}
       </li>`,
   );
   return html`<section aria-labelledby="${id}">
@@ -132,7 +134,8 @@ export const STYLE = html`<style>
     text-decoration: none;
   }
   .pin.open,
-  .pin.back-soon {
+  .pin.back-soon,
+  .pin.unconfirmed {
     z-index: 1; /* never under a planned stop at the same place */
   }
   .pin.open {

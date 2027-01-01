@@ -81,8 +81,12 @@ export async function startMap(/** @type {any} */ { createPin, ...page }) {
   return setPins;
 }
 
-/** Brings the lists and the pins up to date together, or changes neither and says so. */
-export async function refresh(/** @type {any} */ { fetch, parse, list, stale, setPins }) {
+/**
+ * Brings `list`, read from `path`, and any pins up to date together, or changes neither and
+ * says so.
+ */
+export async function refresh(/** @type {any} */ page) {
+  const { fetch, parse, list, stale, setPins, path = "/" } = page;
   const get = async (/** @type {string} */ path) => {
     const response = await fetch(path);
     if (!response.ok) throw new Error(`${path}: ${response.status}`);
@@ -90,13 +94,13 @@ export async function refresh(/** @type {any} */ { fetch, parse, list, stale, se
   };
   try {
     const [text, data] = await Promise.all([
-      get("/").then((response) => response.text()),
-      get("/api/map").then((response) => response.json()),
+      get(path).then((response) => response.text()),
+      setPins && get("/api/map").then((response) => response.json()),
     ]);
     const { innerHTML } = parse(text);
     // Left alone when nothing changed, so that a reader's place isn't lost.
     if (list.innerHTML !== innerHTML) list.innerHTML = innerHTML;
-    setPins(data);
+    setPins?.(data);
     stale.hidden = true;
   } catch (error) {
     console.error(error);
@@ -143,22 +147,31 @@ if (typeof document !== "undefined") {
   };
   const fields = byId("point"); // only the schedule pages have it
   if (fields) startPicker({ ...page, fields, lat: byId("lat"), lon: byId("lon") });
-  const list = byId("stops"); // only the public page has it
+  // The public page's lists, or the question on the owner's schedule.
+  const list = byId("stops") ?? byId("asked");
   if (list) {
-    const map = startMap({
-      ...page,
-      createPin: (/** @type {any} */ stop) => createPin(document, stop),
-    });
+    let path = "/schedule";
+    /** @type {((data: any) => void) | undefined} */
+    let setPins;
+    if (list.id === "stops") {
+      const map = startMap({
+        ...page,
+        createPin: (/** @type {any} */ stop) => createPin(document, stop),
+      });
+      path = "/";
+      setPins = (data) => map.then((draw) => draw(data));
+    }
     const update = () => {
       if (document.visibilityState !== "visible") return;
       refresh({
         // Given up on before the next one starts.
-        fetch: (/** @type {string} */ path) => fetch(path, { signal: AbortSignal.timeout(30_000) }),
+        fetch: (/** @type {string} */ url) => fetch(url, { signal: AbortSignal.timeout(30_000) }),
         parse: (/** @type {string} */ text) =>
-          new DOMParser().parseFromString(text, "text/html").getElementById("stops"),
+          new DOMParser().parseFromString(text, "text/html").getElementById(list.id),
         list,
         stale: byId("stale"),
-        setPins: (/** @type {any} */ data) => map.then((setPins) => setPins(data)),
+        path,
+        setPins,
       });
     };
     setInterval(update, 60_000);

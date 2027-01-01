@@ -181,6 +181,11 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: a left stop can be put back until its end, unless another stop is open or now overlaps it. It blocks no new stop.
 - 2027-01-01: "Cancel" asks first, because it can't be undone.
 - 2027-01-01: an open public page reloads its list and pins each minute while visible. If it can't, it says it may be out of date.
+- 2027-01-01: only an `open` or `unconfirmed` stop can be reported. "Truck not here?" opens a page that asks first, and the thank-you is the same whether or not the report counted.
+- 2027-01-01: visitors on one network address, such as a shared Wi-Fi, count as one.
+- 2027-01-01: "Back soon" and "We've left" also answer the question and clear the reports. "Add 30 minutes" doesn't.
+- 2027-01-01: the owner's open schedule page checks for the question each minute, or they would miss the 10 minutes.
+- 2027-01-01: the visitor's cookie lasts one day. Reports are deleted 23 hours after they are made, by an hourly run, so always within a day of the stop's end.
 
 ## Dependencies
 

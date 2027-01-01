@@ -5,6 +5,7 @@ import { isLate } from "./stop-state.ts";
 
 function label(stop: PublicStop, now: number): string {
   if (stop.state === "open") return `Until ${clock.format(stop.endsAt)}`;
+  if (stop.state === "unconfirmed") return "Not confirmed";
   if (stop.backSoonUntil) return `Back about ${clock.format(stop.backSoonUntil)}`;
   if (isLate(stop, now)) return "Not here yet";
   return `${day(stop.startsAt, now)} ${clock.format(stop.startsAt)}`;
