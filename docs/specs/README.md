@@ -87,6 +87,7 @@ The harness specs came with the template. Work still pending on them happens in 
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
+| [retro-collect-week](retro-collect-week.md) | harness | root, harness | approved |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
