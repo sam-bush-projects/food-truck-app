@@ -72,17 +72,18 @@ People can't tell which food trucks are open right now, and truck owners repeat 
 
 ## Slices
 
-| #   | ACs                              | What ships                                                                                         | Est. core lines |
-| --- | -------------------------------- | -------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3                 | Walking skeleton: the stop-state rule, the database and the public stops API.                      | 390             |
-| 9   | AC-4                             | Built second, before slice 2: the public list page, the server and sample data.                    | 350             |
-| 2   | AC-5, AC-6, AC-7, AC-8           | The map with pins, served from our own server.                                                     | 350             |
-| 3   | AC-9, AC-10, AC-11, AC-12, AC-13 | Owner sign-in by email link.                                                                       | 390             |
-| 4   | AC-14, AC-15, AC-16              | Truck sign-up with approval. One slice: a sign-up nobody can approve has no use.                   | 330             |
-| 5   | AC-17, AC-18, AC-19              | The owner's schedule.                                                                              | 370             |
-| 6   | AC-22, AC-23, AC-24, AC-25       | Check-in and the other one-tap buttons. One slice: they share one state rule and one owner screen. | 390             |
-| 7   | AC-26, AC-27, AC-28, AC-29       | "Not here" reports.                                                                                | 330             |
-| 8   | AC-20, AC-21                     | Weekly repeats.                                                                                    | 250             |
+| #   | ACs                              | What ships                                                                                                         | Est. core lines |
+| --- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------- |
+| 1   | AC-1, AC-2, AC-3                 | Walking skeleton: the stop-state rule, the database and the public stops API.                                      | 390             |
+| 9   | AC-4                             | Built second, before slice 2: the public list page, the server and sample data.                                    | 350             |
+| 10  | AC-6                             | Built third, before slice 2: security headers that allow only our own files, and a "Directions" link on each stop. | 200             |
+| 2   | AC-5, AC-7, AC-8                 | The map with pins, served from our own server.                                                                     | 350             |
+| 3   | AC-9, AC-10, AC-11, AC-12, AC-13 | Owner sign-in by email link.                                                                                       | 390             |
+| 4   | AC-14, AC-15, AC-16              | Truck sign-up with approval. One slice: a sign-up nobody can approve has no use.                                   | 330             |
+| 5   | AC-17, AC-18, AC-19              | The owner's schedule.                                                                                              | 370             |
+| 6   | AC-22, AC-23, AC-24, AC-25       | Check-in and the other one-tap buttons. One slice: they share one state rule and one owner screen.                 | 390             |
+| 7   | AC-26, AC-27, AC-28, AC-29       | "Not here" reports.                                                                                                | 330             |
+| 8   | AC-20, AC-21                     | Weekly repeats.                                                                                                    | 250             |
 
 ## Open questions
 
@@ -162,6 +163,8 @@ Building agents' decisions, not the owner's:
 
 - 2027-01-01: slice 1 measured 683 lines, over the cap of 600, so AC-4 moved to a new slice 9, built second. No criterion changed.
 - 2027-01-01: the page and `GET /api/stops` together allow 300 requests a minute per network address, then replies 429. The number is a guess; the address is kept only in memory.
+- 2027-01-01: slice 2 measured 625 lines, over the cap of 600, so AC-6 moved to a new slice 10, built before it. No criterion changed.
+- 2027-01-01: "Directions" opens a Google Maps link, which works on iPhone and Android, with or without the app.
 - 2027-01-01: a planned stop past its start time says "Not here yet" on the page, as in the design mockup.
 
 ## Dependencies

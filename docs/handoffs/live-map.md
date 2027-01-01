@@ -137,9 +137,35 @@ export function addSampleData(db: DatabaseSync, now: number): void;
 
 Repoint the lines in root `AGENTS.md` to this spec, `stop-state.ts` (domain), `public-stops.ts` (handler), `public-stops.test.ts` (test) and `packages/web/AGENTS.md` (doc). Repoint only: keep `docs/examples/` and its test.
 
-### Slices 2 to 8, in outline
+### Slices 10 and 2: the map (AC-5, AC-6, AC-7; AC-8 is live)
 
-- **2, map (350 lines):** `map-data.ts` (GeoJSON), `security-headers.ts`, `public/map.js` (plain JavaScript, `startMap(deps)`). The page says "map unavailable" until the script hides it. MapLibre's CSP build with a worker file from our site. Self-hosted fonts. `MAP_FILE` setting; the file is not committed; static files must support range requests. `dev` sets `HOST=0.0.0.0` for AC-8. Rows in `docs/setup.md` for the map file and AC-8.
+Planned as one slice. Built whole, it measured 625 core lines, over the cap of 600. So slice 10, built first, has `security-headers.ts` and its AC-6 test, and the card ids and "Directions" links. Slice 2 has the rest, and adds to the AC-6 test that the page and the map style load only from the site.
+
+Planned 2027-01-01 by the main session, from the outline below. Checked against the packages: `maplibre-gl` 6 ships only ES modules, with its worker as a file next to it, so no CSP build is needed. Without a `glyphs` URL it draws labels with the visitor's own fonts, so we host no font files.
+
+Red, by `test-writer` (keep the tests short: target 150 lines in all):
+
+1. `test/map-data.test.ts` (AC-5): database, `publicStops()`, `mapData()`, and the same through `GET /api/map`. An open, a planned, a late planned and an ended stop.
+2. `test/public-page.test.ts` (AC-6): the headers of `GET /` and of a 404. Every `src` and stylesheet `href` in the page is a path on the site. Plus one test that a stop's card has `id="stop-<id>"` and its "Directions" link.
+3. `test/map-fallback.test.ts` (AC-7): with no map file, `GET /map/style.json` is 404 and `GET /` still lists the stops and holds the line "The map is unavailable"; `startMap()` with fakes, `it.each`: style 404, library import fails, `Map` constructor throws, `error` event before `load`. Each leaves the line visible and the box hidden. One test for success: the line is hidden, the box shown, one marker per point with `textContent`, never HTML. One test for the map file: with a temp file, a `Range` request gives 206 and the exact bytes.
+
+Green, by `implementer`:
+
+- `package.json`: `maplibre-gl` 6.23.1, `pmtiles` 4.5.0, `@protomaps/basemaps` 5.7.2, exact. `dev` becomes `HOST=0.0.0.0 node --watch src/server.ts`. `tsconfig.json`: `allowJs`, and `public` in `include`.
+- `src/denver-time.ts`: the formatters and `times()`, moved from `public-page.ts`; slices 5, 6 and 8 add to it.
+- `src/map-data.ts`: `mapData(stops: PublicStop[], now: number)` gives a GeoJSON `FeatureCollection`. Coordinates are `[lon, lat]`. Properties: `id`, `truck`, `state`, `label`. Labels: open "Until 2:00 PM", planned "Wed 5:00 PM", planned past its start "Not here yet".
+- `src/map-style.ts`: `mapStyle()`, the MapLibre style: source `pmtiles:///map/tiles.pmtiles` with the attribution "© OpenStreetMap" linked to openstreetmap.org/copyright, `layers()` from basemaps with the light flavor and English, centre [-111.69, 40.255], zoom 11. We have no icons: drop symbol layers with no `text-field`, and `pois` and `roads_shields`, and delete `icon-image` from the rest.
+- `src/map-routes.ts`: `GET /map.js`, `/vendor/…` (the library, its worker, its CSS, `pmtiles.js`: named files only, never a folder), `/map/style.json` (404 when the map file is missing) and `/map/tiles.pmtiles` (`serveStatic` from `@hono/node-server`, which answers range requests).
+- `src/rate-limit.ts`: an optional limit, default 300. The map's files get their own count of 3,000 a minute, because one visitor panning the map makes many range requests. `GET /api/map` shares the page's count.
+- `src/security-headers.ts`: `secureHeaders` from hono on every response. `default-src 'none'`; script, connect, worker, font `'self'`; img `'self' data: blob:` (the library's own button icons); style `'self' 'unsafe-inline'`; `base-uri` and `form-action` `'self'`; `frame-ancestors 'none'`. No `Strict-Transport-Security`: that is for the `deploy` spec.
+- `public/map.js`: `startMap({ box, note, fetch, loadLibrary, createPin })`, plain JavaScript. The note says "Loading the map…", then hides on the map's `load`. Any failure before `load` removes the map, hides the box and shows "The map is unavailable. The list shows every stop." Pins are `Marker`s holding a link to `#stop-<id>`, filled with `textContent`. The attribution is never collapsed.
+- `src/public-page.ts`: the map box (hidden) and the note above the lists, `id="stop-<id>"` and a "Directions" link (`https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>`) on each card, pin styles.
+- `src/app.ts`, `src/server.ts`: `mapFile`, from the `MAP_FILE` setting, default `data/map.pmtiles`.
+
+Docs: `packages/web/AGENTS.md`; `docs/setup.md` rows for the map file and AC-8.
+
+### Slices 3 to 8, in outline
+
 - **3, sign-in (390, the most likely to go over):** `auth/`, `network-hash.ts` (HMAC, `HASH_KEY`), `mailer.ts`, an Origin check on every request that isn't GET or HEAD, compared with `PUBLIC_URL`, never `Host`; a missing Origin gives 403. GET on a link shows a confirm button; only POST uses it up and creates the account.
 - **4, sign-up and approval (330):** `truck.ts`, `truck-routes.ts`, `owner-page.ts`, `approval-page.ts`, `ADMIN_EMAIL`. Also test that HTML in a truck name is escaped.
 - **5, schedule (370):** `schedule.ts`, `schedule-routes.ts`, `denver-time.ts`. Back-to-back stops are allowed. Cancelling sets `cancelled_at`; it deletes nothing. The page shows only the weekday: add the date to stops a week or more ahead.
@@ -171,6 +197,7 @@ No data, guide or survey behind these; they are judgment.
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | claude/project-thread-66utcv | 19  |
 | 9   | merged      | claude/project-thread-66utcv | 21  |
+| 10  | in review   | claude/project-thread-dmia0u |     |
 | 2   | not started |                              |     |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
@@ -183,7 +210,7 @@ No data, guide or survey behind these; they are judgment.
 
 Start line: `Build slice 2 of docs/specs/live-map.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-dmia0u, uncommitted none, last `pnpm check` passed, next action merge the golden slice PR, then build slice 2.
+Now: branch claude/project-thread-dmia0u, uncommitted none, last `pnpm check` passed, next action merge slice 10, then open slice 2, built together with it.
 
 Read: this plan, the spec, `packages/web/AGENTS.md`.
 

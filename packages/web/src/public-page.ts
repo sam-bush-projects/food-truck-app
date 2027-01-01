@@ -23,12 +23,17 @@ function tag(stop: PublicStop, now: number) {
 function section(id: string, title: string, empty: string, stops: PublicStop[], now: number) {
   const cards = stops.map(
     (stop) =>
-      html`<li>
+      html`<li id="stop-${stop.id}">
         <h3>${stop.truck}</h3>
         ${tag(stop, now)}
         <p class="soft">${stop.food}</p>
         <p>${stop.place}</p>
         <p><strong>${times(stop)}</strong></p>
+        <p>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=${stop.lat},${stop.lon}"
+            >Directions</a
+          >
+        </p>
       </li>`,
   );
   return html`<section aria-labelledby="${id}">
