@@ -162,4 +162,92 @@ describe("deploy", () => {
     const api = await fetch(`${second.url}/api/stops`);
     expect(await api.text()).toContain("Saved corner");
   });
+
+  const PASSWORD = "smtp-password-9f3a"; // credential-scan: allow
+  const HASH = "hash-key-value-5c1d"; // credential-scan: allow
+  const HOST = "mail-host.invalid";
+  const smtpUrl = (scheme: string) => `${scheme}://resend:${PASSWORD}@${HOST}:465`;
+
+  /** A safe `https` set-up. Each refusal changes one setting of it. */
+  function safeEnv(changes: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
+    const dir = mkdtempSync(join(tmpdir(), "deploy-"));
+    dirs.push(dir);
+    const env: NodeJS.ProcessEnv = {
+      ...cleanEnv(),
+      DATABASE_PATH: join(dir, "food-truck-map.db"),
+      HOST: "127.0.0.1",
+      PORT: "0",
+      PUBLIC_URL: "https://trucks.example",
+      SMTP_URL: smtpUrl("smtps"),
+      MAIL_FROM: "trucks@example.com",
+      HASH_KEY: HASH,
+      CLIENT_IP_HEADER: "CF-Connecting-IP",
+    };
+    for (const [name, value] of Object.entries(changes)) {
+      if (value === undefined) delete env[name];
+      else env[name] = value;
+    }
+    return env;
+  }
+
+  /** Runs the server, which must refuse to start, and returns all it printed. */
+  function refusal(changes: Record<string, string | undefined>): string {
+    const run = spawnSync(process.execPath, ["src/server.ts"], {
+      cwd: packageDir,
+      env: safeEnv(changes),
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    const output = `${run.stdout}${run.stderr}`;
+    // A server that starts is stopped by the time limit.
+    expect(run.error, `the server did not exit:\n${output}`).toBeUndefined();
+    expect(run.status, output).not.toBeNull();
+    expect(run.status, output).not.toBe(0);
+    expect(output).not.toContain("listening on");
+    for (const secret of [PASSWORD, HASH, HOST]) expect(output).not.toContain(secret);
+    return output;
+  }
+
+  it.each([
+    ["unset", undefined],
+    ["empty", ""],
+  ])("AC-6: with https, HASH_KEY %s stops the start, and is named", (_, value) => {
+    expect(refusal({ HASH_KEY: value })).toContain("HASH_KEY");
+  });
+
+  it("AC-6: with https, an smtp: SMTP_URL stops the start, named but not shown", () => {
+    const output = refusal({ SMTP_URL: smtpUrl("smtp") });
+    expect(output).toContain("SMTP_URL");
+  });
+
+  it("AC-6: a CLIENT_IP_HEADER that is no header name stops the start, named but not shown", () => {
+    const value = "Bad Header: 7b2e";
+    const output = refusal({ CLIENT_IP_HEADER: value });
+    expect(output).toContain("CLIENT_IP_HEADER");
+    expect(output).not.toContain(value);
+  });
+
+  it("AC-6: a safe https set-up starts, and counts visitors by CLIENT_IP_HEADER", async () => {
+    const env = safeEnv();
+    const { url } = await start(env);
+    const db = openDatabase(String(env["DATABASE_PATH"]));
+    const accountId = addAccount(db, "owner@sample.invalid");
+    const truck = { accountId, name: "A", food: "B", link: "", status: "approved" as const };
+    const now = Date.now();
+    const stopId = addStop(db, {
+      ...{ truckId: addTruck(db, truck), place: "A lot", lat: 40.23, lon: -111.66 },
+      ...{ startsAt: now - 60_000, endsAt: now + 3_600_000, checkedInAt: now },
+    });
+
+    // Two visitors through one socket. "Not here" counts once for each network address.
+    for (const address of ["203.0.113.7", "203.0.113.8"]) {
+      const reply = await fetch(`${url}/stops/${stopId}/not-here`, {
+        method: "POST",
+        headers: { Origin: "https://trucks.example", "CF-Connecting-IP": address },
+      });
+      expect(reply.status).toBe(200);
+    }
+    expect(db.prepare("SELECT * FROM not_here_reports").all()).toHaveLength(2);
+    db.close();
+  });
 });
