@@ -39,6 +39,7 @@ Product-owner decisions that apply across layers. Spec-level decisions live in e
 | 2026-12-26 | Node 26 (active LTS) replaces Node 22, to match job-alerts, Portfolio and chin-up.                                                                                                                                                                       |
 | 2026-12-28 | This repo starts as a copy of the template: public, TypeScript, Node 26, pnpm. Sessions run in claude.ai project threads and on the `claude` VM. `bootstrap.md` and the `agent-setup` spec, checker and test were removed: only the template needs them. |
 | 2026-12-29 | Merge queue on, as in the other projects: agents queue their own green PRs with `pnpm pr:queue`.                                                                                                                                                         |
+| 2027-01-01 | The `harness-eval` pilot (spec, scripts, tests, `pnpm eval:harness`) is removed in one PR over the core-line cap. It came with the copy, and its spec says it is not ported: the comparison runs only in the template.                                   |
 
 ## Repository facts
 

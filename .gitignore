@@ -12,7 +12,6 @@ coverage/
 
 # Per-person Claude Code settings, never committed.
 .claude/settings.local.json
-eval-runs/
 
 # The web app's database.
 packages/web/data/
