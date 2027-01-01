@@ -48,8 +48,8 @@ Source:
 ### Slice 2
 
 - `src/client-address.ts`: header name and socket lookup in, one `ClientAddress` out. Missing, invalid and comma-separated values share one count and never fall back to the socket.
-- `src/settings.ts`: the checks now in `server.ts`, plus `HASH_KEY`, `smtps:` and a valid header name. Include one valid `https` set-up that starts.
-- `src/security-headers.ts` becomes a function of `publicUrl`. Remove the gotchas this fixes from `packages/web/AGENTS.md`.
+- `src/settings.ts`: the checks now in `server.ts`, plus `HASH_KEY`, `smtps:` and a valid header name. Include one valid `https` set-up that starts. An empty setting counts as unset.
+- `src/security-headers.ts` becomes a function of `publicUrl`. With `https`: `max-age=31536000`, and neither `includeSubDomains` nor `preload`. Remove the gotchas this fixes from `packages/web/AGENTS.md`.
 
 ### Slice 3
 
@@ -86,21 +86,24 @@ Source:
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-liyc75 |     |
-| 2   | not started |                              |     |
+| 1   | merged      | claude/project-thread-liyc75 | #50 |
+| 2   | in review   | claude/project-thread-9y5pcp |     |
 | 3   | not started |                              |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/deploy.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-liyc75, uncommitted none, last `pnpm check` passed, next action merge slice 1, make the image public on GitHub (`docs/setup.md`), then build slice 2.
+Now: branch claude/project-thread-9y5pcp, uncommitted none, last `pnpm check` passed, next action merge slice 2, then build slice 3.
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 
 Lessons:
 
 - In a cloud thread, start Docker with `dockerd` first. The image build there needs the sandbox's proxy and certificate: build a temporary copy of the `Dockerfile` with both added, then run the image test with `IMAGE=<name>`. Never commit that copy.
+- The first image publish from `main` failed with `denied` after every layer was uploaded. One re-run of the job passed with no change.
+- With an `https` `PUBLIC_URL` the server needs `HASH_KEY`, an `smtps:` `SMTP_URL` and `MAIL_FROM`, or it doesn't start. Slice 3 also sets `CLIENT_IP_HEADER` to `CF-Connecting-IP`: unset, all visitors share one count.
+- CI fix round 1 of slice 2: a test that asks for `/map/style.json` 3,000 times ran out of its 5 seconds in the merge queue. Since slice 1 committed the map, each request built the style again. It is now built once (about 2 s to 0.1 s).
 - `pnpm test:e2e` builds the image, so the `check` job in CI does too.

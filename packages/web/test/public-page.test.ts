@@ -128,3 +128,21 @@ describe("live-map", () => {
     expect(card).toContain("Directions");
   });
 });
+
+describe("deploy", () => {
+  it("AC-5: pages carry Strict-Transport-Security for this host alone with https, none with http", async () => {
+    const hsts = async (publicUrl: string) => {
+      const db = openDatabase(":memory:");
+      const app = createApp({ db, now: () => at("12:00"), publicUrl });
+      const values = [];
+      for (const path of ["/", "/sign-in", "/nothing-here"]) {
+        values.push((await app.request(path)).headers.get("Strict-Transport-Security"));
+      }
+      return values;
+    };
+    // The whole value: neither `includeSubDomains` nor `preload`.
+    const year = "max-age=31536000";
+    expect(await hsts("https://trucks.example")).toEqual([year, year, year]);
+    expect(await hsts("http://trucks.example")).toEqual([null, null, null]);
+  });
+});

@@ -30,7 +30,7 @@ export function createApp(deps: Deps): Hono {
   const { publicUrl = "http://localhost:3000", sendMail = printMail, hashKey = randomKey() } = deps;
   const app = new Hono();
   const limit = rateLimit(now, clientAddress);
-  app.use(securityHeaders);
+  app.use(securityHeaders(publicUrl));
   app.use(sameSiteOnly(publicUrl));
   // Outside the request limits, so that frequent health checks are never refused.
   app.get("/healthz", (c) => {

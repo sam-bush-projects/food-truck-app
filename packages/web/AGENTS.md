@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slice 1: a container image, `GET /healthz`, a clean stop). Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
+The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slices 1 and 2: a container image, `GET /healthz`, a clean stop, the visitor's address behind a proxy, and no start with unsafe settings). Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
 
 ## Commands
 
@@ -13,11 +13,13 @@ pnpm --filter @ai-bootstrap/web test:e2e  # starts the real server; builds and r
 docker build --file packages/web/Dockerfile --tag food-truck-app .  # from the repository root
 ```
 
-Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not committed), `HOST` (`127.0.0.1`; `dev` sets `0.0.0.0`), `PORT` (`3000`), `MAP_FILE` (default `map/map.pmtiles`, the committed map of the launch area; if the file is missing the page shows only the list).
+Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not committed), `HOST` (`127.0.0.1`; `dev` sets `0.0.0.0`), `PORT` (`3000`), `MAP_FILE` (default `map/map.pmtiles`, the committed map of the launch area; if the file is missing the page shows only the list). An empty setting counts as unset, and a refused start names the setting, never its value.
+
+`CLIENT_IP_HEADER` names the header that holds the visitor's address, such as `CF-Connecting-IP`. Unset, the socket's address counts. Set it only when nothing but the trusted proxy can reach the site: anyone else who connects can write any address in it. Requests with the header missing or invalid share one count.
 
 `test:e2e` uses an image already built if `IMAGE` names it. The image listens on port 3000 and keeps the database in `/data`, as user 1000. `.github/workflows/release.yml` tests it and, from `main`, publishes it to `ghcr.io/sam-bush-projects/food-truck-app`, tagged with the commit.
 
-Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`; links use it, and posts from another origin get 403); `SMTP_URL` and `MAIL_FROM` (without `SMTP_URL` mail goes to the terminal, which an `https:` `PUBLIC_URL` refuses); `HASH_KEY` (random each start when unset, which restarts the per-network limit).
+Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`; links use it, and posts from another origin get 403); `SMTP_URL` and `MAIL_FROM` (without `SMTP_URL` mail goes to the terminal); `HASH_KEY` (random each start when unset, which restarts the per-network limit). An `https:` `PUBLIC_URL` refuses to start without `HASH_KEY` or an `smtps:` `SMTP_URL`, and adds `Strict-Transport-Security` for its host alone.
 
 `ADMIN_EMAIL`, never printed: the account with this address approves trucks, at `/approvals`. Unset, nobody can; a value that isn't one address stops the server from starting.
 
@@ -34,9 +36,11 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `src/map-style.ts`        | `mapStyle()`: the MapLibre style, with no outside fonts or icons.                               |
 | `src/map-routes.ts`       | The map script, the libraries (named files), the style and the tiles.                           |
 | `public/map.js`           | Browser script: pins, point picker, refresh, copy button.                                       |
-| `src/security-headers.ts` | The Content-Security-Policy: this site only.                                                    |
+| `src/security-headers.ts` | The Content-Security-Policy (this site only) and, with `https`, HSTS.                           |
 | `src/rate-limit.ts`       | `rateLimit()`: requests a minute per address: 300, map files 3,000.                             |
-| `src/server.ts`           | Reads the settings, listens, and stops cleanly on `SIGTERM`.                                    |
+| `src/server.ts`           | Listens, and stops cleanly on `SIGTERM`.                                                        |
+| `src/settings.ts`         | `readSettings()`: the settings from the environment, refusing unsafe ones.                      |
+| `src/client-address.ts`   | `clientAddressFrom()`: the socket's address, or the one in `CLIENT_IP_HEADER`.                  |
 | `Dockerfile`              | The image; `Dockerfile.dockerignore` lists what goes in.                                        |
 | `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                                                 |
 | `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.                                   |
@@ -55,7 +59,7 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 ## Specs
 
 - `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/repeat.test.ts` (AC-20, AC-21), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
-- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3)
+- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3, AC-6), `test/client-address.test.ts` (AC-4), `test/public-page.test.ts` (AC-5)
 
 ## Gotchas
 
@@ -70,8 +74,7 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 - `node:sqlite` is a release candidate: keep its setup in `src/db.ts`.
 - The map libraries are served from `node_modules` by file name. An upgrade that renames or splits a file needs `src/map-routes.ts` changed.
 - Build HTML with `html` from `hono/html`, which escapes values. A truck's `link` is untrusted: only `http(s)` may become an `href`.
-- The request limit counts by socket address. Behind a tunnel or proxy every visitor can share one, and with it 20 sign-in links an hour: the `deploy` spec must take the real address from a header it trusts.
+- Behind a tunnel or proxy without `CLIENT_IP_HEADER`, every visitor shares the socket's address: one count of requests and of the 20 sign-in links an hour, and a stop never gets 2 "Not here" reports.
 - The session cookie is `Secure`: it works on `http://localhost`, but not on a phone over plain http.
 - `Referrer-Policy` is `same-origin`: with `no-referrer`, browsers send `Origin: null` on our own forms, and each gets 403. So browse at the `PUBLIC_URL` origin, not another spelling such as `127.0.0.1` for `localhost`.
-- "Not here" reports count once per network address. If every visitor shares one (behind a tunnel), a stop never gets 2 reports: the `deploy` spec must supply the real address.
-- An unset `HASH_KEY` changes at each start, so one visitor without the cookie could count twice.
+- With an `http:` `PUBLIC_URL`, an unset `HASH_KEY` changes at each start, so one visitor without the cookie could count twice.
