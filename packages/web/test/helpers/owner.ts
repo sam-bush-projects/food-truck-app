@@ -4,14 +4,17 @@ import { openDatabase } from "../../src/db.ts";
 export const ORIGIN = "https://trucks.example";
 export const MINUTE = 60_000;
 export const EMAIL = "owner@example.com";
+export const ADMIN = "admin@example.com";
 
-export function site(mailError?: Error) {
+/** `adminEmail: null` leaves the setting out. */
+export function site(mailError?: Error, adminEmail: string | null = ADMIN) {
   const db = openDatabase(":memory:");
   const mails: { to: string; subject: string; text: string }[] = [];
   const client = { now: Date.parse("2027-05-12T12:50:00-06:00"), ip: "203.0.113.77" };
   const app = createApp({
     ...{ db, now: () => client.now, clientAddress: () => client.ip },
     ...{ publicUrl: ORIGIN, hashKey: "test-key" },
+    ...(adminEmail === null ? {} : { adminEmail }),
     sendMail: async (mail: (typeof mails)[number]) => {
       if (mailError) throw mailError;
       mails.push(mail);
@@ -33,7 +36,7 @@ export function site(mailError?: Error) {
     return decodeURIComponent(token);
   };
   const confirm = (token: string) => post("/sign-in/confirm", { token });
-  const signIn = async () => cookieOf(await confirm(await link()));
+  const signIn = async (email = EMAIL) => cookieOf(await confirm(await link(email)));
   const signedIn = async (cookie: string) =>
     (await (await get("/sign-in", cookie)).text()).includes(EMAIL);
   return { db, mails, client, get, post, ask, link, confirm, signIn, signedIn };

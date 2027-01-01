@@ -10,6 +10,7 @@ import { publicPage } from "./public-page.ts";
 import { publicStops } from "./public-stops.ts";
 import { rateLimit, type ClientAddress } from "./rate-limit.ts";
 import { securityHeaders } from "./security-headers.ts";
+import { addTruckRoutes } from "./truck-routes.ts";
 
 type Deps = {
   db: DatabaseSync;
@@ -19,16 +20,19 @@ type Deps = {
   publicUrl?: string;
   sendMail?: SendMail;
   hashKey?: string;
+  adminEmail?: string;
 };
 
 export function createApp(deps: Deps): Hono {
-  const { db, now, clientAddress, mapFile = mapFilePath() } = deps;
+  const { db, now, clientAddress, mapFile = mapFilePath(), adminEmail } = deps;
   const { publicUrl = "http://localhost:3000", sendMail = printMail, hashKey = randomKey() } = deps;
   const app = new Hono();
   const limit = rateLimit(now, clientAddress);
   app.use(securityHeaders);
   app.use(sameSiteOnly(publicUrl));
-  addSignInRoutes(app, { db, now, limit, clientAddress, publicUrl, sendMail, hashKey });
+  const signIn = { clientAddress, publicUrl, sendMail, hashKey, adminEmail };
+  addSignInRoutes(app, { db, now, limit, ...signIn });
+  addTruckRoutes(app, { db, now, limit, adminEmail });
   // Their own, higher count: one visitor panning the map makes many range requests.
   addMapRoutes(app, rateLimit(now, clientAddress, 3000), mapFile);
   app.get("/", limit, (c) => {

@@ -1,10 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Context, Hono, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, setCookie } from "hono/cookie";
 import type { SendMail } from "../mailer.ts";
 import { networkHash } from "../network-hash.ts";
 import type { ClientAddress } from "../rate-limit.ts";
+import { COOKIE, isApprover, sessionToken } from "./access.ts";
 import { confirmPage, messagePage, signInPage } from "./pages.ts";
 import { endSession, SESSION_SECONDS, sessionAccount } from "./session.ts";
 import { confirmLink, linkEmail, normalEmail, requestLink } from "./sign-in.ts";
@@ -17,12 +18,10 @@ type Deps = {
   publicUrl: string;
   sendMail: SendMail;
   hashKey: string;
+  adminEmail: string | undefined;
 };
 
-// `__Host-session`: sent over HTTPS (and to localhost) only, and set by this host only.
-const COOKIE = "session";
 const FLAGS = { prefix: "host", httpOnly: true, secure: true, sameSite: "Lax" } as const;
-const sessionToken = (c: Context) => getCookie(c, COOKIE, "host") ?? "";
 
 const field = async (c: Context, name: string) =>
   (await c.req.parseBody().catch(() => undefined))?.[name];
@@ -30,20 +29,29 @@ const field = async (c: Context, name: string) =>
 const badLink = (c: Context) =>
   c.html(messagePage("This link has expired or was already used. Ask for a new one."), 400);
 
+const small = bodyLimit({
+  maxSize: 10 * 1024,
+  onError: (c) => c.html(messagePage("That was too much to send."), 413),
+});
+// These pages name who is signed in, or can sign someone in: never cached.
+const noStore: MiddlewareHandler = async (c, next) => {
+  c.header("Cache-Control", "no-store");
+  await next();
+};
+
+/** What every page behind or around sign-in gets: no caching, the limit and small bodies. */
+export function privatePages(app: Hono, limit: MiddlewareHandler, paths: string[]): void {
+  for (const path of paths) app.use(path, noStore, limit, small);
+}
+
 export function addSignInRoutes(app: Hono, deps: Deps): void {
   const { db, now, publicUrl, sendMail } = deps;
-  const small = bodyLimit({
-    maxSize: 10 * 1024,
-    onError: (c) => c.html(messagePage("That was too much to send."), 413),
-  });
-  // These pages name who is signed in, or can sign someone in: never cached.
-  const noStore: MiddlewareHandler = async (c, next) => {
-    c.header("Cache-Control", "no-store");
-    await next();
-  };
-  for (const path of ["/sign-in/*", "/sign-out"]) app.use(path, noStore, deps.limit, small);
+  privatePages(app, deps.limit, ["/sign-in/*", "/sign-out"]);
 
-  app.get("/sign-in", (c) => c.html(signInPage(sessionAccount(db, sessionToken(c), now())?.email)));
+  app.get("/sign-in", (c) => {
+    const email = sessionAccount(db, sessionToken(c), now())?.email;
+    return c.html(signInPage(email, !!email && isApprover(email, deps.adminEmail)));
+  });
 
   app.post("/sign-in", async (c) => {
     const email = normalEmail(await field(c, "email"));

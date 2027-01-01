@@ -164,6 +164,7 @@ export function publicPage(stops: PublicStop[], now: number) {
           <p id="map-note" class="card">The map is unavailable. The list shows every stop.</p>
           ${section("open", "Open now", "No trucks are open right now.", open, now)}
           ${section("later", "Coming later", "No stops are planned yet.", later, now)}
+          <p class="card">Own a truck? <a href="/sign-in">Sign in</a></p>
         </main>
       </body>
     </html>`;
