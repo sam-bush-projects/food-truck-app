@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 import type { StopTimes } from "./stop-state.ts";
 
 /** Applied in order, tracked by `PRAGMA user_version`. Append only: never edit an entry. */
@@ -28,6 +29,14 @@ const MIGRATIONS = [
      checked_in_at INTEGER
    );`,
 ];
+
+/** The `DATABASE_PATH` setting, or a file in the package's `data/` folder. */
+export function databasePath(): string {
+  return (
+    process.env["DATABASE_PATH"] ||
+    fileURLToPath(new URL("../data/food-truck-map.db", import.meta.url))
+  );
+}
 
 /** Runs `work` in one transaction: all of it is saved, or none of it. */
 export function transaction(db: DatabaseSync, work: () => void): void {
