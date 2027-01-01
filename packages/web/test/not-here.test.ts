@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hashToken } from "../src/auth/session.ts";
 import { addStop, addTruck } from "../src/db.ts";
 import { networkHash } from "../src/network-hash.ts";
@@ -128,6 +128,7 @@ describe("live-map", () => {
     expect((await report("203.0.113.5", cookie)).reply.headers.get("Set-Cookie")).toBeNull();
     const network_hash = networkHash("test-key", "203.0.113.5");
     expect(rows()).toMatchObject([{ visitor_hash: hashToken(token), network_hash }]);
+    expect(rows()).not.toMatchObject([{ network_hash: networkHash("other", "203.0.113.5") }]);
     expect(JSON.stringify(rows())).not.toContain("203.0.113.5");
     expect(JSON.stringify(rows())).not.toContain(token);
     const { deleteOldReports } = await import("../src/not-here.ts");
@@ -135,5 +136,23 @@ describe("live-map", () => {
     expect(rows()).toHaveLength(1);
     deleteOldReports(db, client.now + 23 * HOUR);
     expect(rows()).toEqual([]);
+  });
+  it("AC-29: old reports go at once and hourly, even after a failed run", async () => {
+    const { db, id: stopId, client, rows } = await openStop();
+    const { addReport, deleteReportsHourly } = await import("../src/not-here.ts");
+    const old = { stopId, visitor: "v", network: "n", now: client.now - 23 * HOUR };
+    const now = vi.fn(() => client.now);
+    const log = vi.spyOn(console, "error").mockReturnValue();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    addReport(db, old);
+    deleteReportsHourly(db, now);
+    expect(rows()).toEqual([]);
+    addReport(db, old);
+    now.mockImplementationOnce(() => JSON.parse("no clock"));
+    vi.advanceTimersByTime(HOUR);
+    expect([rows().length, log.mock.calls.length]).toEqual([1, 1]);
+    vi.advanceTimersByTime(HOUR);
+    expect(rows()).toEqual([]);
+    vi.useRealTimers(); // drops the fake interval with the fake clock
   });
 });

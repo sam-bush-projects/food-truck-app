@@ -17,7 +17,7 @@ type Deps = {
   hashKey: string;
 };
 
-// `__Host-visitor`, for a day: a stop lasts 16 hours at most.
+// `__Host-visitor`, for a day, which covers most stops. The network address counts too.
 const FLAGS = { prefix: "host", httpOnly: true, secure: true, sameSite: "Lax" } as const;
 
 /** The browser's random token. A new one is set when it has none. */

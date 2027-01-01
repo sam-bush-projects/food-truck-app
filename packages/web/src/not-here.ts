@@ -38,3 +38,16 @@ export function clearReports(db: DatabaseSync, stopId: number): void {
 export function deleteOldReports(db: DatabaseSync, now: number): void {
   db.prepare("DELETE FROM not_here_reports WHERE created_at <= ?").run(now - KEPT);
 }
+
+/** Now and each hour. A failure is logged and tried again the next hour. */
+export function deleteReportsHourly(db: DatabaseSync, now: () => number): void {
+  const run = () => {
+    try {
+      deleteOldReports(db, now());
+    } catch (error) {
+      console.error("could not delete old reports", error);
+    }
+  };
+  run();
+  setInterval(run, 3_600_000);
+}

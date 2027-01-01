@@ -4,7 +4,7 @@ import { createApp } from "./app.ts";
 import { databasePath, openDatabase } from "./db.ts";
 import { normalEmail } from "./auth/sign-in.ts";
 import { printMail, smtpMailer } from "./mailer.ts";
-import { deleteOldReports } from "./not-here.ts";
+import { deleteReportsHourly } from "./not-here.ts";
 
 const hostname = process.env["HOST"] || "127.0.0.1";
 const port = Number(process.env["PORT"] || 3000);
@@ -24,15 +24,7 @@ if (!smtpUrl && scheme(publicUrl) === "https:") {
 }
 
 const db = openDatabase(databasePath());
-const prune = () => {
-  try {
-    deleteOldReports(db, Date.now());
-  } catch (error) {
-    console.error("could not delete old reports", error);
-  }
-};
-prune();
-setInterval(prune, 3_600_000);
+deleteReportsHourly(db, Date.now);
 
 const app = createApp({
   db,

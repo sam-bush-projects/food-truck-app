@@ -137,7 +137,7 @@ export function schedulePage(
     : html`<p>No stops are planned yet.</p>`;
   return page(
     html`${messages(refused)}
-      <p id="stale" hidden>This page may be out of date: we can't reach the site.</p>
+      <p id="stale" hidden>This page may be out of date. Reload it to check.</p>
       <div id="asked">${stops.filter((stop) => stop.askedAt !== null).map(question)}</div>
       ${list}
       <h3>Add a stop</h3>

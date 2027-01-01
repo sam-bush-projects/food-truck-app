@@ -255,7 +255,8 @@ Planned 2027-01-01 by the main session, from the outline. Aim for 400 core lines
 - `check-in.ts`: the action `still-here`, offered first while `askedAt` is set; it, "Back soon" and "We've left" call `clearReports()`. An `unconfirmed` stop has the buttons of an open one, and counts as open at another stop. "Add 30 minutes" is no answer.
 - `schedule-page.ts`: `<div id="asked">` above the list, always there. For each stop with `askedAt`: "Customers say you're not at <place>. Are you still there?", what customers see or will see, and the "Yes, we're still here" button. The button is there only, not in the stop's own row.
 - `public/map.js`: an open schedule page refreshes `#asked` each minute, or an owner would never see the question in time. `refresh()` takes a `path` (default `/`), and without `setPins` it doesn't read `/api/map`. The schedule gets a `#stale` line.
-- `server.ts`: `deleteOldReports()` at start and hourly. A failure is logged and doesn't stop the server.
+- `server.ts`: `deleteReportsHourly()` runs `deleteOldReports()` at start and hourly. A failure is logged and doesn't stop the server.
+- One slice, though it touches more than 4 source files: a new stop state reaches every view of a stop, and reports without the owner's answer have no use.
 
 Red, by `test-writer`: `not-here.test.ts` (AC-26 to AC-29, through the routes; a planned, `back-soon`, ended or unapproved stop is 404 and stores nothing; another Origin 403; the migration's raw rows hold no address and no cookie), two lines in `stop-state.test.ts` for the 10 minutes, `refresh` with a `path` in `map-fallback.test.ts`, and in `server.e2e.test.ts` that starting the server deletes an old report (AC-29).
 

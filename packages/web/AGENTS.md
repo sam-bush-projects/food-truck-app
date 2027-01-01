@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6 and 7: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, and the owner's schedule with check-in and the other one-tap buttons, and "Not here" reports.
+The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6 and 7: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons, and "Not here" reports.
 
 ## Commands
 
