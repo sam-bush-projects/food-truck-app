@@ -18,18 +18,18 @@ Ported from template PR 152 and reviewed 2027-01-01 by the main session. AC-6, A
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | merged    | `claude/project-thread-fu9omj` | #90 |
-| 2   | in review | `claude/project-thread-awejsb` |     |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | `claude/project-thread-fu9omj` | #90 |
+| 2   | merged | `claude/project-thread-awejsb` | #34 |
 
 Slice 1's branch and PR are in the template. Slice 2's are in this repo.
 
 ## Next session
 
-Start line: `Record AC-5 and AC-9 of docs/specs/grill-me.md`, in a new session from latest main, after slice 2 merges. No slice is left to build.
+Start line: `Record AC-5 and AC-9 of docs/specs/grill-me.md`, in a new session from latest main. No slice is left to build.
 
-Now: branch `claude/project-thread-awejsb`, uncommitted files none, last `pnpm check` passed, next action: after slice 2 merges, mark it merged, run the AC-5 and AC-9 live procedures, record them, set the spec to `implemented` and delete this handoff.
+Now: branch none, uncommitted files none, last `pnpm check` passed, next action: run the AC-5 and AC-9 live procedures, record them, set the spec to `implemented` and delete this handoff.
 
 Read: AC-5 and AC-9 in the spec, and their rows in `docs/setup.md`.
 
