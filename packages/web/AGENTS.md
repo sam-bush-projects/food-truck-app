@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slices 1 and 2: a container image, `GET /healthz`, a clean stop, the visitor's address behind a proxy, and no start with unsafe settings). Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
+The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slices 1 and 2: a container image, `GET /healthz`, a clean stop, the visitor's address behind a proxy, and no start with unsafe settings). Slice 3 adds the cluster files and their runbook, `deploy/k8s/`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
 
 ## Commands
 

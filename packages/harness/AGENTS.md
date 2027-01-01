@@ -25,6 +25,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/guardrails.ts`           | `checkGuardrails()`: sandbox and permission rules in `.claude/settings.json`.                  |
 | `src/context-budget.ts`       | `checkContextBudget()`: `AGENTS.md` size cap and re-reads; `.claude/rules/` `paths:`.          |
 | `src/sandbox.ts`              | `copyRepo()`: throwaway copy of the repo (no `.git`, `node_modules` is a folder of links).     |
+| `src/deploy.ts`               | `checkSite()`, `checkNetworkPolicies()`, `checkDeployFile()`: the files in `deploy/`.          |
 | `test/*.test.ts`              | Fast tests. Run in `pnpm check`.                                                               |
 | `test/*.e2e.test.ts`          | Slow drills. Run in `pnpm test:e2e` and CI.                                                    |
 | `test/hooks-helpers.ts`       | `runHook()` runs `.claude/hooks/run.sh` like Claude Code; fixture loaders.                     |
@@ -45,6 +46,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 
 ## Specs
 
+- `docs/specs/deploy.md` → `test/deploy.test.ts` (checker: `src/deploy.ts`; files: `deploy/k8s/`)
 - `docs/specs/harness-foundation.md` → `test/foundation.test.ts`
 - `docs/specs/fast-feedback.md` → `test/ci.test.ts`, `test/check.e2e.test.ts`
 - `docs/specs/subagents.md` → `test/agents.test.ts` (checker: `src/agents.ts`)

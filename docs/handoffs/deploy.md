@@ -53,9 +53,11 @@ Source:
 
 ### Slice 3
 
-- `deploy/k8s/`: kustomization, namespace, deployment, service, volume claim, ingress, network policies. User, group and `fsGroup` 1000, no service account token. `MAIL_FROM` is in the Secret too. No Secret file: the README gives the command.
-- The image tag is a commit that slice 1 already published.
-- `deploy/k8s/README.md`: setup, rollback, uptime check, and a warning that deleting the whole set deletes the data.
+- `deploy/k8s/`: every object is named `food-truck-map`, in the namespace of that name, with the label `app.kubernetes.io/component: site` (slice 4's job gets another component). No Secret file: `README.md` gives the command.
+- The image tag is slice 2's commit, or a later published one: slice 1's image ignores `CLIENT_IP_HEADER`.
+- `deploy/k8s/README.md`: setup, AC-10, AC-11, rollback, and a warning that deleting the whole set deletes the data. Each step says whether it needs a computer. It names no internal address or personal email.
+- `packages/harness/src/deploy.ts` holds the checks: documents or text in, a list of problems out. AC-8 adds up all policies that select the site's pods. AC-9 also runs on made-up bad and good text.
+- Asked for by slice 2's session: a test that `https` with no `SMTP_URL` stops the start (AC-6), and the `Mail settings` row in `docs/setup.md`.
 
 ### Slice 4
 
@@ -76,7 +78,7 @@ Source:
 
 ### Risks
 
-- `/security-review` is needed for slices 1, 2, 4 and 5: they touch `packages/web/src/**`, the `Dockerfile` or a workflow. Slice 3 may not match a sensitive path: run it anyway.
+- `/security-review` is needed for every slice: each touches `packages/web/src/**`, the `Dockerfile`, `deploy/` or a workflow.
 - Old sign-in links are deleted only when the next one is asked for, so `/privacy` must not promise an hour unless slice 4 also deletes them hourly.
 - Before slice 4: how long an account is kept and how an owner asks for deletion. The site has no account deletion. Ask the owner.
 - Whoever can change the Deployment can read its Secret, so the owner's click is the real control, not the role.
@@ -87,16 +89,16 @@ Source:
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | claude/project-thread-liyc75 | #50 |
-| 2   | in review   | claude/project-thread-9y5pcp |     |
-| 3   | not started |                              |     |
+| 2   | merged      | claude/project-thread-9y5pcp | #51 |
+| 3   | in review   | claude/project-thread-zm81ip |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/deploy.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-9y5pcp, uncommitted none, last `pnpm check` passed, next action merge slice 2, then build slice 3.
+Now: branch claude/project-thread-zm81ip, uncommitted none, last `pnpm check` passed, next action merge slice 3, then build slice 4 once the owner has answered how long an account is kept and how to ask for its deletion (Risks).
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 
@@ -104,6 +106,6 @@ Lessons:
 
 - In a cloud thread, start Docker with `dockerd` first. The image build there needs the sandbox's proxy and certificate: build a temporary copy of the `Dockerfile` with both added, then run the image test with `IMAGE=<name>`. Never commit that copy.
 - The first image publish from `main` failed with `denied` after every layer was uploaded. One re-run of the job passed with no change.
-- With an `https` `PUBLIC_URL` the server needs `HASH_KEY`, an `smtps:` `SMTP_URL` and `MAIL_FROM`, or it doesn't start. Slice 3 also sets `CLIENT_IP_HEADER` to `CF-Connecting-IP`: unset, all visitors share one count.
+- Slice 3's default-deny policy and `restricted` pod security cover the whole namespace, so slice 4's job needs its own policy and the same security settings as `site.yaml`.
 - CI fix round 1 of slice 2: a test that asks for `/map/style.json` 3,000 times ran out of its 5 seconds in the merge queue. Since slice 1 committed the map, each request built the style again. It is now built once (about 2 s to 0.1 s).
 - `pnpm test:e2e` builds the image, so the `check` job in CI does too.
