@@ -1,4 +1,4 @@
-// Handler of the golden slice: `POST /orders/price`. It calls the domain rules and never repeats them.
+// Handler of the template's example slice: `POST /orders/price`. It calls the domain rules and never repeats them.
 import { applyBulkDiscount, lineGrossCents, type OrderLine } from "./domain.js";
 
 export function priceOrder(request: { lines: OrderLine[] }): {

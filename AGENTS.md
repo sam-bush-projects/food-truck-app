@@ -45,13 +45,13 @@ pnpm eval:harness check | run --task <name> --repeat <n>  # with and without the
 
 ## Golden slice
 
-The reference slice: new features copy its file structure. A project replaces it with its own first real slice. `checkGoldenSlice()` checks these lines.
+The reference slice: new features copy its file structure. `checkGoldenSlice()` checks these lines. `docs/examples/` is the template's example.
 
-- `docs/examples/sliced-feature-spec.md` — spec
-- `docs/examples/golden-slice/domain.ts` — domain
-- `docs/examples/golden-slice/handler.ts` — handler
-- `packages/harness/test/golden-slice.test.ts` — test
-- `docs/examples/golden-slice/README.md` — doc
+- `docs/specs/live-map.md` — spec
+- `packages/web/src/stop-state.ts` — domain
+- `packages/web/src/public-stops.ts` — handler
+- `packages/web/test/public-stops.test.ts` — test
+- `packages/web/AGENTS.md` — doc
 
 ## Conventions
 

@@ -1,4 +1,4 @@
-// Domain module of the golden slice (slice 1 of docs/examples/sliced-feature-spec.md).
+// Domain module of the template's example slice (slice 1 of docs/examples/sliced-feature-spec.md).
 // The pricing rules live here and only here. Handlers import it.
 
 export type OrderLine = { unitPriceCents: number; quantity: number };
