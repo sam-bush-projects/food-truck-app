@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6 and 7: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons, and "Not here" reports.
+The website and its server: `docs/specs/live-map.md`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
 
 ## Commands
 
@@ -40,6 +40,8 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `src/truck-routes.ts`     | `/my-truck` and `/approvals`, with `owner-page.ts`, `approval-page.ts`.                         |
 | `src/schedule.ts`         | Domain: launch area, stop rules (times, 16 h, overlap), cancel.                                 |
 | `src/schedule-routes.ts`  | `/schedule`, with `schedule-page.ts`.                                                           |
+| `src/repeat.ts`           | Domain: weekly repeats: save, add the next 4 dates (`topUp()`), stop.                           |
+| `src/hourly.ts`           | `hourly()`: the server's hourly runs.                                                           |
 | `src/check-in.ts`         | Domain: `taps()`, which buttons fit a stop, and `tap()`.                                        |
 | `src/not-here.ts`         | Domain: "Not here" reports: count once, ask the owner, clear, delete after 23 h.                |
 | `src/not-here-routes.ts`  | `/stops/:id/not-here`, with `not-here-page.ts`.                                                 |
@@ -48,12 +50,13 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 
 ## Specs
 
-- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
+- `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/repeat.test.ts` (AC-20, AC-21), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
 
 ## Gotchas
 
 - A cancelled stop stays in the table with `cancelled_at` set: every stop query must leave it out.
-- A left stop (`left_at`) is `ended` to customers, but stays on the owner's schedule until its end, and `overlapping()` leaves it out.
+- Each weekly date is an ordinary stop with `repeat_id` and `repeat_date`, which stays when the date is moved. A cancelled date's row keeps `topUp()` from adding it again: never delete it.
+- A left stop (`left_at`) is `ended` to customers, but stays on the owner's schedule until its end, and `overlapping()` leaves it out, except for `topUp()`: a skipped date mustn't appear when the owner leaves.
 - `/` must keep its lists inside `#stops`: an open page replaces that element each minute, and reads `/` and `/api/map`, which count towards the 300 requests.
 - `Temporal` needs `ESNext.Temporal` in this package's `tsconfig.json`.
 - Node runs the TypeScript in `src/` by stripping types: relative imports end in `.ts`, and no enums, namespaces, parameter properties or JSX.

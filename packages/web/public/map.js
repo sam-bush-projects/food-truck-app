@@ -108,8 +108,11 @@ export async function refresh(/** @type {any} */ page) {
   }
 }
 
-/** The owner's map: a tap sets one pin and fills `lat` and `lon`, which `fields` then hides. */
-export async function startPicker(/** @type {any} */ { fields, lat, lon, ...page }) {
+/**
+ * The owner's map: a tap sets one pin and fills `lat` and `lon`, which `fields` then hides.
+ * `typeButton` shows them again, for choosing the point without a tap.
+ */
+export async function startPicker(/** @type {any} */ { fields, lat, lon, typeButton, ...page }) {
   const picker = (/** @type {any} */ map, /** @type {any} */ { Marker }) => {
     /** @type {any} */
     let pin;
@@ -128,6 +131,13 @@ export async function startPicker(/** @type {any} */ { fields, lat, lon, ...page
       setPin();
     });
     fields.hidden = true;
+    typeButton.hidden = false;
+    fields.addEventListener("change", setPin);
+    typeButton.addEventListener("click", () => {
+      fields.hidden = false;
+      typeButton.hidden = true;
+      lat.focus();
+    });
   };
   const unavailable = "The map is unavailable. Type the latitude and longitude.";
   await loadMap({ ...page, paths: [], unavailable }, picker);
@@ -146,7 +156,10 @@ if (typeof document !== "undefined") {
     },
   };
   const fields = byId("point"); // only the schedule pages have it
-  if (fields) startPicker({ ...page, fields, lat: byId("lat"), lon: byId("lon") });
+  if (fields) {
+    const [lat, lon, typeButton] = [byId("lat"), byId("lon"), byId("type-point")];
+    startPicker({ ...page, fields, lat, lon, typeButton });
+  }
   // The public page's lists, or the question on the owner's schedule.
   const list = byId("stops") ?? byId("asked");
   if (list) {

@@ -186,6 +186,9 @@ Building agents' decisions, not the owner's:
 - 2027-01-01: "Back soon" and "We've left" also answer the question and clear the reports. "Add 30 minutes" doesn't.
 - 2027-01-01: the owner's open schedule page checks for the question each minute, or they would miss the 10 minutes.
 - 2027-01-01: the visitor's cookie lasts one day. Reports are deleted 23 hours after they are made, by an hourly run, so always within a day of the stop's end.
+- 2027-01-01: each weekly date is a stop of its own: changing or cancelling one leaves the others alone. "Stop repeating" keeps the date it was tapped on and removes the later ones.
+- 2027-01-01: a weekly stop is refused if any of its first 4 dates overlaps another stop. Later, an overlapping date is skipped and the owner is told.
+- 2027-01-01: a cancelled date isn't replaced by a fifth one. A repeat runs until the owner stops it.
 
 ## Dependencies
 

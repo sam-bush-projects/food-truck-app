@@ -3,8 +3,10 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { createApp } from "./app.ts";
 import { databasePath, openDatabase } from "./db.ts";
 import { normalEmail } from "./auth/sign-in.ts";
+import { hourly } from "./hourly.ts";
 import { printMail, smtpMailer } from "./mailer.ts";
 import { deleteReportsHourly } from "./not-here.ts";
+import { topUp } from "./repeat.ts";
 
 const hostname = process.env["HOST"] || "127.0.0.1";
 const port = Number(process.env["PORT"] || 3000);
@@ -25,6 +27,8 @@ if (!smtpUrl && scheme(publicUrl) === "https:") {
 
 const db = openDatabase(databasePath());
 deleteReportsHourly(db, Date.now);
+// So that customers see a weekly stop even if its owner never opens the schedule.
+hourly("add the weekly stops", () => topUp(db, Date.now()));
 
 const app = createApp({
   db,

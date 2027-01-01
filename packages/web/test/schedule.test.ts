@@ -47,11 +47,24 @@ const BAD: Row[] = [
   ["Place Point Start End", { place: "", lat: "", lon: "", start: "", end: "" }],
 ];
 
+function element<T extends object>(props: T) {
+  const heard: Record<string, () => void> = {};
+  const seen = { focused: false };
+  return Object.defineProperties(props, {
+    addEventListener: { value: (event: string, run: () => void) => (heard[event] = run) },
+    fire: { value: (event: string) => heard[event]?.() },
+    focus: { value: () => (seen.focused = true) },
+    seen: { value: seen },
+  }) as T & { fire: (event: string) => void; seen: typeof seen };
+}
+
 /** Runs `startPicker()` with a fake map and form. */
 async function pick(fails: boolean, typed = { lat: "", lon: "" }) {
   const { startPicker } = await import("../public/map.js");
-  const [box, note, fields] = [{ hidden: true }, { hidden: false, textContent: "" }, {}];
-  const [lat, lon] = [{ value: typed.lat }, { value: typed.lon }];
+  const [box, note] = [{ hidden: true }, { hidden: false, textContent: "" }];
+  const fields: { hidden?: boolean } & ReturnType<typeof element> = element({});
+  const [lat, lon] = [element({ value: typed.lat }), element({ value: typed.lon })];
+  const typeButton = element({ hidden: true });
   const handlers: Record<string, (event?: unknown) => void> = {};
   const pins = new Set<{ at?: unknown }>();
   let removed = false;
@@ -69,9 +82,10 @@ async function pick(fails: boolean, typed = { lat: "", lon: "" }) {
     remove = () => pins.delete(this);
   }
   const fetch = async () => Response.json({});
-  await startPicker({ box, note, fields, lat, lon, fetch, loadLibrary: () => ({ Map, Marker }) });
+  const parts = { box, note, fields, lat, lon, typeButton, fetch };
+  await startPicker({ ...parts, loadLibrary: () => ({ Map, Marker }) });
   const where = () => [...pins].map((pin) => pin.at);
-  return { box, note, fields, lat, lon, handlers, where, removed: () => removed };
+  return { box, note, fields, lat, lon, typeButton, handlers, where, removed: () => removed };
 }
 
 describe("live-map", () => {
@@ -274,6 +288,17 @@ describe("live-map", () => {
     expect([empty.lat.value, empty.lon.value]).toEqual(["40.23457", "-111.66346"]);
     expect(empty.where()).toEqual([[-111.66346, 40.23457]]);
     expect((await pick(false, STOP)).where()).toEqual([[-111.66, 40.23]]);
+  });
+
+  it("AC-17: a button shows the point fields, and a typed point moves the pin", async () => {
+    const { fields, lat, lon, typeButton, where } = await pick(false);
+    expect([typeButton.hidden, fields.hidden]).toEqual([false, true]);
+    typeButton.fire("click");
+    expect([typeButton.hidden, fields.hidden, lat.seen.focused]).toEqual([true, false, true]);
+    [lat.value, lon.value] = ["40.3", "-111.7"];
+    for (const typedIn of [lat, lon, fields]) typedIn.fire("change"); // wherever it listens
+    expect(where()).toEqual([[-111.7, 40.3]]);
+    expect((await pick(true)).typeButton.hidden).toBe(true);
   });
 
   it("AC-17: if the picker's map fails, the point fields stay and a line says so", async () => {

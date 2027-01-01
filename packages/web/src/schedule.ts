@@ -17,8 +17,18 @@ export type OwnStop = Required<StopTimes> & {
   lat: number;
   lon: number;
   state: StopState;
+  repeatId: number | null;
+  /** Its weekly repeat hasn't been stopped. */
+  repeats: boolean;
 };
-export type TypedStop = { place: string; lat: string; lon: string; start: string; end: string };
+export type TypedStop = {
+  place: string;
+  lat: string;
+  lon: string;
+  start: string;
+  end: string;
+  repeat?: boolean;
+};
 
 /** The truck's stops whose end is ahead, by start: left ones too, which can be put back. */
 export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnStop[] {
@@ -26,12 +36,13 @@ export function truckStops(db: DatabaseSync, truckId: number, now: number): OwnS
     .prepare(
       `SELECT id, place, lat, lon, starts_at AS startsAt, ends_at AS endsAt,
               checked_in_at AS checkedInAt, left_at AS leftAt, back_soon_until AS backSoonUntil,
-              asked_at AS askedAt
+              asked_at AS askedAt, repeat_id AS repeatId,
+              EXISTS (SELECT 1 FROM repeats WHERE id = repeat_id AND last_date IS NULL) AS repeats
        FROM stops WHERE truck_id = ? AND cancelled_at IS NULL ORDER BY starts_at, id`,
     )
-    .all(truckId) as Omit<OwnStop, "state">[];
+    .all(truckId) as (Omit<OwnStop, "state" | "repeats"> & { repeats: number })[];
   return rows
-    .map((stop) => ({ ...stop, state: stopState(stop, now) }))
+    .map((stop) => ({ ...stop, repeats: Boolean(stop.repeats), state: stopState(stop, now) }))
     .filter((stop) => now < stop.endsAt);
 }
 
@@ -42,23 +53,24 @@ export const ownStop = (db: DatabaseSync, truckId: number, id: number, now: numb
 /** Only before check-in: a pin means the truck checked in at that place. */
 export const canChange = (stop: OwnStop) => stop.state === "planned";
 
-/** Another stop of the truck in that time, if any. A left stop is over, so it blocks nothing. */
+/** Another stop of the truck in that time, if any. A left one is over, and counts only if `left`. */
 export const overlapping = (
   db: DatabaseSync,
   truckId: number,
   id: number | null,
   startsAt: number,
   endsAt: number,
+  left = false,
 ) =>
   db
     .prepare(
-      `SELECT place FROM stops WHERE truck_id = ? AND cancelled_at IS NULL AND left_at IS NULL
+      `SELECT place FROM stops WHERE truck_id = ? AND cancelled_at IS NULL AND (left_at IS NULL OR ?)
        AND id IS NOT ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at`,
     )
-    .get(truckId, id, endsAt, startsAt);
+    .get(truckId, Number(left), id, endsAt, startsAt);
 
 /** Reads what was typed for a new stop, or for stop `id`, and says what is wrong with it. */
-function check(
+export function checkStop(
   db: DatabaseSync,
   truckId: number,
   typed: TypedStop,
@@ -112,7 +124,7 @@ export function saveStop(
       if (!old) return undefined;
       if (!canChange(old)) return ["A stop can only be changed before you check in."];
     }
-    const { wrong, stop } = check(db, truckId, typed, now, id ?? null);
+    const { wrong, stop } = checkStop(db, truckId, typed, now, id ?? null);
     if (wrong.length) return wrong;
     if (id === undefined) addStop(db, { ...stop, truckId, checkedInAt: null });
     else {
