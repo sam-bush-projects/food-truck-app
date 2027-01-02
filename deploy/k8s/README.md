@@ -141,7 +141,7 @@ in_site node -e "$COUNT"
 
 Then remove the copy with `in_site sh -c 'rm -f /data/restore.db*'`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
 
-**A real restore** replaces the live data and signs everyone out. It works when the live database is damaged or the site's pod can't start. Every change since the backup is lost: new accounts and stops, approvals and refusals, and cancelled or ended stops, which can show again. Until it is done, apply nothing else: that would start the site in the middle. First download the newest good file as `$HOME/restore.db`. Run all the steps in the same terminal, and go on only if a step worked.
+**A real restore** replaces the live data and signs everyone out. It works when the live database is damaged or the site's pod can't start, but not if its image can't be pulled. Every change since the backup is lost: new accounts and stops, approvals and refusals, and cancelled or ended stops, which can show again. Until it is done, apply nothing else: that would start the site in the middle. First download the newest good file as `$HOME/restore.db`. Run all the steps in the same terminal, and go on only if a step worked.
 
 1. Take the site offline, and start a pod that holds only the volume.
 
@@ -204,7 +204,7 @@ in_restore node -e "$CHECK" delete
 in_restore sh -ec 'cd /data; test -s restore.db; test ! -s restore.db-wal; test ! -e before-restore.db
   for end in "" -wal -shm; do if test -e "food-truck-map.db$end"; then mv "food-truck-map.db$end" "before-restore.db$end"; fi; done
   mv restore.db food-truck-map.db' &&
-  in_ns delete pod restore && in_ns scale deploy/food-truck-map --replicas=1 && in_ns rollout status deploy/food-truck-map
+  in_ns delete pod restore --ignore-not-found && in_ns scale deploy/food-truck-map --replicas=1 && in_ns rollout status deploy/food-truck-map
 ```
 
 5. Open the site, check a truck, and check that no stop shows that had ended. The old data still has sessions, reports and deleted accounts, so delete it within a day:
