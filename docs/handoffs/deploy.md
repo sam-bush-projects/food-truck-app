@@ -62,8 +62,8 @@ Source:
 ### Slice 4
 
 - `src/backup.ts`: `VACUUM INTO` a new file, delete the three private tables' rows there, `VACUUM` again, check integrity, leave no `-wal` file. `src/backup-job.ts`: size check, upload, stored-size check, ping. An hourly CronJob on the site's node that never overlaps itself, with its own network policy.
-- `src/privacy-page.ts`, linked from `public-page.ts` and `page()` in `auth/pages.ts`.
-- Over 600 lines, splitting it changes the Slices table: ask the owner.
+- `src/privacy-page.ts`, linked from `public-page.ts` and `page()` in `auth/pages.ts`. It shows the new setting `CONTACT_EMAIL`. An hourly run deletes old sign-in links and ended sessions, so that its times are true.
+- An account is kept until its owner asks by email, then deleted within 30 days: recommended to the product owner 2027-01-01, answer pending.
 
 ### Slice 5
 
@@ -90,15 +90,15 @@ Source:
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | claude/project-thread-liyc75 | #50 |
 | 2   | merged      | claude/project-thread-9y5pcp | #51 |
-| 3   | in review   | claude/project-thread-zm81ip |     |
-| 4   | not started |                              |     |
+| 3   | merged      | claude/project-thread-zm81ip | #53 |
+| 4   | in review   | claude/project-thread-4jueu3 |     |
 | 5   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/deploy.md`, in a new session from latest main.
+Start line: `Build slice 5 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-zm81ip, uncommitted none, last `pnpm check` passed, next action merge slice 3, then build slice 4 once the owner has answered how long an account is kept and how to ask for its deletion (Risks).
+Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action merge slice 4; then, before slice 5, a PR that puts slice 4's commit in the image tags of `site.yaml` and `backup.yaml` and adds to `deploy/k8s/README.md` the real restore and the checks of network policies and Traefik's labels (left out for size), and one that adds a command to delete an account, once the owner has answered (Slice 4).
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 

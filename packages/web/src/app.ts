@@ -7,6 +7,7 @@ import { mapData } from "./map-data.ts";
 import { addMapRoutes, mapFilePath } from "./map-routes.ts";
 import { randomKey } from "./network-hash.ts";
 import { addNotHereRoutes } from "./not-here-routes.ts";
+import { privacyPage } from "./privacy-page.ts";
 import { publicPage } from "./public-page.ts";
 import { publicStops } from "./public-stops.ts";
 import { rateLimit, type ClientAddress } from "./rate-limit.ts";
@@ -23,6 +24,7 @@ type Deps = {
   sendMail?: SendMail;
   hashKey?: string;
   adminEmail?: string;
+  contactEmail?: string;
 };
 
 export function createApp(deps: Deps): Hono {
@@ -53,6 +55,7 @@ export function createApp(deps: Deps): Hono {
     const time = now();
     return c.html(publicPage(publicStops(db, time), time));
   });
+  app.get("/privacy", limit, (c) => c.html(privacyPage(deps.contactEmail)));
   app.get("/api/stops", limit, (c) => c.json({ stops: publicStops(db, now()) }));
   app.get("/api/map", limit, (c) => {
     const time = now();

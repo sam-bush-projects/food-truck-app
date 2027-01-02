@@ -1,0 +1,64 @@
+# The hourly backup. Its Secret isn't the site's, so the site never holds the storage keys.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: food-truck-map-backup
+  namespace: food-truck-map
+  labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: backup }
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: backup }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # prettier-ignore
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+          # The volume can be mounted on one node only: the site's.
+          # prettier-ignore
+          affinity: { podAffinity: { requiredDuringSchedulingIgnoredDuringExecution: [{ topologyKey: kubernetes.io/hostname, labelSelector: { matchLabels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site } } }] } }
+          containers:
+            - name: backup
+              image: ghcr.io/sam-bush-projects/food-truck-app:6ac449676c748be7bddf5d51cdb03c8f06317c7b
+              args: [node, src/backup-job.ts]
+              securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+              # prettier-ignore
+              env:
+                - { name: RCLONE_CONFIG_R2_TYPE, value: s3 }
+                - { name: RCLONE_CONFIG_R2_PROVIDER, value: Cloudflare }
+                - { name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET, value: "true" }
+                - { name: RCLONE_CONFIG_R2_ENDPOINT, valueFrom: { secretKeyRef: { name: food-truck-map-backup, key: RCLONE_CONFIG_R2_ENDPOINT } } }
+                - { name: RCLONE_CONFIG_R2_ACCESS_KEY_ID, valueFrom: { secretKeyRef: { name: food-truck-map-backup, key: RCLONE_CONFIG_R2_ACCESS_KEY_ID } } }
+                - { name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY, valueFrom: { secretKeyRef: { name: food-truck-map-backup, key: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY } } }
+                - { name: BACKUP_BUCKET, valueFrom: { secretKeyRef: { name: food-truck-map-backup, key: BACKUP_BUCKET } } }
+                - { name: BACKUP_PING_URL, valueFrom: { secretKeyRef: { name: food-truck-map-backup, key: BACKUP_PING_URL } } }
+              resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { memory: 256Mi } }
+              # Not read-only: SQLite writes the -shm file beside the database.
+              volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
+          volumes:
+            - { name: data, persistentVolumeClaim: { claimName: food-truck-map } }
+            - { name: tmp, emptyDir: { sizeLimit: 512Mi } }
+---
+# Only cluster DNS and public HTTPS, for the storage and the ping. Nothing connects to it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: food-truck-map-backup
+  namespace: food-truck-map
+  labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: backup }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: backup }
+  policyTypes: [Ingress, Egress]
+  # prettier-ignore
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ protocol: TCP, port: 443 }]

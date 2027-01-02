@@ -48,6 +48,8 @@ spec:
               valueFrom: { secretKeyRef: { name: food-truck-map, key: HASH_KEY } }
             - name: ADMIN_EMAIL
               valueFrom: { secretKeyRef: { name: food-truck-map, key: ADMIN_EMAIL } }
+            - name: CONTACT_EMAIL
+              valueFrom: { secretKeyRef: { name: food-truck-map, key: CONTACT_EMAIL } }
           ports: [{ name: http, containerPort: 3000 }]
           readinessProbe: { httpGet: { path: /healthz, port: http } }
           livenessProbe: { httpGet: { path: /healthz, port: http } }

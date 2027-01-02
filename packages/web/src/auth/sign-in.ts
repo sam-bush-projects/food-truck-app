@@ -18,10 +18,16 @@ export function normalEmail(input: unknown): string | undefined {
   return email.length <= 254 && ADDRESS.test(email) ? email : undefined;
 }
 
+/** Deletes sign-in links older than an hour, which no limit counts, and ended sessions. */
+export function deleteExpired(db: DatabaseSync, now: number): void {
+  db.prepare("DELETE FROM sign_in_links WHERE created_at < ?").run(now - HOUR_MS);
+  db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now);
+}
+
 /** A link's token, or `undefined` after too many asks. Never looks at accounts, so can't tell. */
 export function requestLink(db: DatabaseSync, email: string, networkHash: string, now: number) {
   return transaction(db, () => {
-    db.prepare("DELETE FROM sign_in_links WHERE created_at < ?").run(now - HOUR_MS);
+    deleteExpired(db, now);
     const asked = db
       .prepare(
         `SELECT count(*) FILTER (WHERE email = ?) AS one,

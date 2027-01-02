@@ -1,6 +1,6 @@
 // The sign-in pages, and the frame the other private pages share: plain forms. Only the schedule has a script.
 import { html } from "hono/html";
-import { SITE_NAME, STYLE } from "../public-page.ts";
+import { FOOTER, SITE_NAME, STYLE } from "../public-page.ts";
 
 // Big enough to tap, and 16px so that phones don't zoom in on the field.
 const FORM_STYLE = html`<style>
@@ -27,6 +27,7 @@ export const page = (content: unknown, title = "Sign in", head: unknown = "") =>
         <h2>${title}</h2>
         <div class="card">${content}</div>
       </main>
+      ${FOOTER}
     </html>`;
 
 export const form = (action: string, content: unknown) =>
