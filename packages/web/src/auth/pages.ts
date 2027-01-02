@@ -68,14 +68,15 @@ export function confirmPage(email: string, token: string) {
 
 export function deletePage() {
   return page(
-    html`<p>This deletes:</p>
-      <ul>
-        <li>your account and email address</li>
-        <li>your truck</li>
-        <li>its stops</li>
-        <li>its weekly repeats</li>
-      </ul>
-      <p>It happens at once and can't be undone. Backups hold it for up to 29 days more.</p>
+    html`<p>
+        This deletes your account, your truck, its stops and weekly repeats, and the reports on
+        them, and signs you out everywhere.
+      </p>
+      <p>It happens at once and can't be undone.</p>
+      <p>
+        A record of a sign-in link, with your email, goes within 2 hours. Backups hold the rest for
+        up to 29 days more.
+      </p>
       ${form("/account/delete", html`<button>Delete my account</button>`)}
       <p><a href="/sign-in">Keep my account and go back</a></p>`,
     "Delete my account",

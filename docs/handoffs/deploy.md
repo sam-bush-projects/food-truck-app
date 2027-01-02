@@ -74,6 +74,7 @@ Built before slice 5. AC-20: `packages/web/test/account-deletion.test.ts`, unit.
 
 - `src/auth/account.ts`: `deleteAccount(db, accountId, now)`, one transaction, children first (`stops` before `repeats`; reports go by cascade). Unused links of that email are marked used, not deleted: deleting them would reset the sign-in limits. They go within 2 hours as always.
 - `GET` and `POST /account/delete` in `auth/routes.ts`, behind `requireAccount`; the page in `auth/pages.ts`, linked from `/sign-in`. The reply clears the cookie.
+- Ids (`src/db.ts`, `newId()`): SQLite gives a deleted highest id to the next row, so accounts, trucks, stops and repeats get ids made from the time, in order and never used twice. No migration.
 - `/privacy` names the button in place of the email request, and `CONTACT_EMAIL` is for questions.
 
 ### Answers

@@ -4,9 +4,14 @@ import { site } from "./helpers/owner.ts";
 
 describe("live-map", () => {
   it("AC-25: only an open stop has a post to copy, with its place and end time", async () => {
-    const { db, client, get, signIn } = site();
+    const { db, client, get, signIn, accountId } = site();
     const cookie = await signIn();
-    const truck = { accountId: 1, name: "Taco Cart", food: "Tacos", link: "https://example.com/" };
+    const truck = {
+      accountId: accountId(),
+      name: "Taco Cart",
+      food: "Tacos",
+      link: "https://example.com/",
+    };
     const truckId = addTruck(db, { ...truck, status: "approved" });
     const spot = { truckId, place: '5th & "Main" <Lot>', lat: 40.23, lon: -111.66 };
     const id = addStop(db, { ...spot, startsAt: 0, endsAt: 0, checkedInAt: null });

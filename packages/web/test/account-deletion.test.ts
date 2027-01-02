@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { addStop, addTruck } from "../src/db.ts";
-import { EMAIL, MINUTE, ORIGIN, site } from "./helpers/owner.ts";
+import { describe, expect, it, vi } from "vitest";
+import { deleteAccount } from "../src/auth/account.ts";
+import { addAccount, addStop, addTruck } from "../src/db.ts";
+import { saveRepeat } from "../src/repeat.ts";
+import { ADMIN, EMAIL, MINUTE, ORIGIN, site } from "./helpers/owner.ts";
 
 const OTHER = "other@example.com";
 const TABLES = ["accounts", "trucks", "stops", "repeats", "not_here_reports", "sessions"];
@@ -93,6 +95,58 @@ describe("deploy", () => {
     for (const origin of ["https://evil.example", null])
       expect((await post("/account/delete", {}, cookie, origin)).status).toBe(403);
     expect([dump(), links()]).toEqual(before);
+  });
+
+  it("AC-20: an approval sent for a deleted truck gives 404, and a newer truck still waits", async () => {
+    const { db, get, post, signIn } = site();
+    const [admin, first, second] = [await signIn(ADMIN), await signIn(), await signIn(OTHER)];
+    const signUp = async (name: string, cookie: string) => {
+      const fields = { name, food: "Food", link: "https://example.com/menu" };
+      expect((await post("/my-truck", fields, cookie)).status).toBe(303);
+    };
+    await signUp("Taco Cart", first);
+    const list = await (await get("/approvals", admin)).text();
+    const approve = /action="(\/approvals\/\d+\/approve)"/.exec(list)?.[1] ?? "no approve button";
+    await post("/account/delete", {}, first);
+    await signUp("Waffle Wagon", second);
+    const reply = await post(approve, {}, admin);
+    const trucks = db.prepare("SELECT name, status FROM trucks").all();
+    expect(trucks).toEqual([{ name: "Waffle Wagon", status: "waiting" }]);
+    expect(reply.status).toBe(404);
+  });
+
+  it("AC-20: ids keep growing, and a deleted highest one is never used again", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now()); // all in one millisecond
+    try {
+      const { db, client } = site();
+      const add = (email: string) => {
+        const accounts = addAccount(db, email);
+        const truck = { accountId: accounts, name: "Cart", food: "Food", link: "" };
+        const trucks = addTruck(db, { ...truck, status: "waiting" });
+        const times = { startsAt: client.now, endsAt: client.now + MINUTE, checkedInAt: null };
+        const stops = addStop(db, {
+          truckId: trucks,
+          place: "Lot",
+          lat: 40.23,
+          lon: -111.66,
+          ...times,
+        });
+        const weekly = { start: "2027-05-19T12:00", end: "2027-05-19T13:00" };
+        const typed = { place: "Lot", lat: "40.23", lon: "-111.66", ...weekly };
+        expect(saveRepeat(db, trucks, typed, client.now)).toEqual([]);
+        const repeat = db.prepare("SELECT id FROM repeats WHERE truck_id = ?").get(trucks);
+        return { accounts, trucks, stops, repeats: Number(repeat?.["id"]) };
+      };
+      const [first, highest] = [add("a@example.com"), add("b@example.com")];
+      deleteAccount(db, highest.accounts, client.now);
+      const next = add("c@example.com");
+      for (const table of ["accounts", "trucks", "stops", "repeats"] as const) {
+        expect.soft(highest[table], table).toBeGreaterThan(first[table]);
+        expect.soft(next[table], table).toBeGreaterThan(highest[table]);
+      }
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('AC-20: /privacy names "Delete my account"', async () => {

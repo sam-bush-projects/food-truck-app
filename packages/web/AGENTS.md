@@ -68,6 +68,7 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 
 - A new table with private or short-lived rows must be emptied in `src/backup.ts`. Keep `/privacy` true when what is stored changes.
 - A new table with an owner's rows must be handled in `src/auth/account.ts`.
+- An insert into `accounts`, `trucks`, `stops` or `repeats` gives its id from `newId()` (`src/db.ts`): SQLite reuses a deleted highest one.
 - A new folder that the server reads needs a `COPY` in `Dockerfile` and a `!` line in `Dockerfile.dockerignore`.
 - A cancelled stop stays in the table with `cancelled_at` set: every stop query must leave it out.
 - Each weekly date is an ordinary stop with `repeat_id` and `repeat_date`, which stays when the date is moved. A cancelled date's row keeps `topUp()` from adding it again: never delete it.

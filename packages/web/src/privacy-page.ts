@@ -22,8 +22,8 @@ export function privacyPage(contactEmail?: string) {
       <p>Everyone can see an approved truck's name, food and stops.</p>
       <h3>Deleting your account</h3>
       <p>
-        Sign in and choose "Delete my account". It is deleted at once. Backups hold it for up to 29
-        days more.
+        Sign in and choose "Delete my account". It is deleted at once, except sign-in link records,
+        which go within 2 hours. Backups hold the rest for up to 29 days more.
       </p>
       <h3>Where it is kept</h3>
       <p>

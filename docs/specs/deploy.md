@@ -43,7 +43,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 - **Backups:** each hour a job copies the database, removes sessions, sign-in links and "Not here" reports from the copy, and uploads it to a private bucket. So a restore signs everyone out, and reports are still gone within a day. Files are deleted after 28 days and locked for their first 14. At 2 GB in the bucket the job stops and fails, to stay inside the free amount.
 - **Alerts:** a missing backup and an unreachable site each email the product owner.
 - **Privacy page:** `/privacy`, linked from every page. It says what is kept, for how long and where: an owner's email and truck, hashed addresses, the cookies, Cloudflare and Resend.
-- **Deleting an account:** a signed-in owner opens "Delete my account", reads what goes, and confirms once. The account, its truck, stops, weekly repeats, their reports and every session go at once, and its unused sign-in links stop working. An account is otherwise kept. Backups hold a deleted account for up to 29 days more. Signing in again starts an empty account, whose truck needs approval again.
+- **Deleting an account:** a signed-in owner opens "Delete my account", reads what goes, and confirms once. The account, its truck, stops, weekly repeats, their reports and every session go at once, and its unused sign-in links stop working. An account is otherwise kept. Backups hold a deleted account for up to 29 days more. A used sign-in link's record, with the email, goes within 2 hours. Signing in again starts an empty account, whose truck needs approval again. No id is ever used twice, so an old page can't act on someone else's new truck or stop.
 - **Releases:** a merge that changes the site builds an image. A job then waits for the product owner's click and puts exactly that commit online. Its access to the cluster covers this site's named objects only. Agents never approve a release.
 
 ## Acceptance criteria
@@ -67,7 +67,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 - **AC-17:** Given the cluster role for the release job, when it is parsed, then it is limited to one namespace, names each object, has no wildcard, and can't read Secrets, run commands in the site or delete its volume. — `packages/harness/test/release.test.ts`
 - **AC-18:** Given stand-ins for `kubectl` and `curl`, when `deploy.sh` runs, then it applies exactly the checked-out commit, waits for it, and asks the public `/healthz`; if a newer commit is already online, the new copy isn't ready in 180 seconds or `/healthz` isn't 200 within 60, it exits with code 1, names the step and prints the rollback command. — `packages/harness/test/release.test.ts`
 - **AC-19 (live procedure):** Given the release access is set up, when a pull request that changes the site merges, then nothing changes online until the product owner approves the run; after it, the run is green and `kubectl -n food-truck-map get deploy -o wide` shows that commit. — results recorded below after merge.
-- **AC-20:** Given two owners with trucks, stops, weekly repeats, reports and sessions, when one opens `/account/delete`, then nothing changes yet; when they confirm, every row of theirs is gone, each of their sessions and unused links has stopped working, and the other owner's rows are untouched. Signed out, or from another origin, nothing is deleted. `/sign-in` links to it, and `/privacy` names it. — `packages/web/test/account-deletion.test.ts`
+- **AC-20:** Given two owners with trucks, stops, weekly repeats, reports and sessions, when one opens `/account/delete`, then nothing changes yet; when they confirm, every row of theirs is gone, each of their sessions and unused links has stopped working, and the other owner's rows are untouched. Signed out, or from another origin, nothing is deleted. An approval sent for a truck deleted since gives 404, and a truck signed up after it still waits. `/sign-in` links to it, and `/privacy` names it. — `packages/web/test/account-deletion.test.ts`
 
 ## Slices
 
@@ -134,7 +134,7 @@ Product-owner decisions, dated.
 - 2026-12-31 (from the agreed brief): own server behind a tunnel, so its address stays hidden; containers; backups kept elsewhere; an outage alert; under $25 a month.
 - 2027-01-01: spec approved, with the slices in order and the default answer to every open question. The address is trucks.samuelbush.me for now.
 - 2027-01-01: the street map file is kept in this repository, not in a GitHub release. Each map update adds about 8 MB to the history for good.
-- 2027-01-02: owners delete their own account with a button on the site, instead of asking by email. Chosen on a decision card; AC-20 and slice 6 were added for it.
+- 2027-01-02: owners delete their own account with a button on the site, instead of asking by email. Chosen on a decision card; AC-20 and slice 6 were added for it. A refused owner can so start over, and waits for approval again; `live-map` had said only a change in the database undoes a refusal.
 
 ## Dependencies
 
