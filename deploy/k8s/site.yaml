@@ -35,7 +35,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: site
-          image: ghcr.io/sam-bush-projects/food-truck-app:6ac449676c748be7bddf5d51cdb03c8f06317c7b
+          image: ghcr.io/sam-bush-projects/food-truck-app:ad5d679670bdec88fbc06883bb6cd9248dd154bc
           securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
           env:
             - { name: PUBLIC_URL, value: "https://trucks.samuelbush.me" }

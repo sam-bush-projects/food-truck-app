@@ -47,12 +47,30 @@ kubectl create secret generic food-truck-map -n food-truck-map \
 
 ### 4. Apply (Computer)
 
+First check the labels that the network policies name. Each command must list a running pod; if one doesn't, stop here: the site would be cut off.
+
+```bash
+kubectl -n traefik get pods -l app.kubernetes.io/name=traefik
+kubectl -n kube-system get pods -l k8s-app=kube-dns
+```
+
+Then apply:
+
 ```bash
 kubectl apply -k deploy/k8s
 kubectl -n food-truck-map rollout status deploy/food-truck-map
 ```
 
 If it doesn't finish, run `kubectl -n food-truck-map get pods,pvc`, then `kubectl -n food-truck-map logs deploy/food-truck-map`. A refused start names the setting.
+
+Then check that the cluster enforces the policies, from a pod they must block. It must print `blocked`. If it prints `OPEN`, skip step 5: any pod could pose as any visitor.
+
+```bash
+IMAGE=$(kubectl -n food-truck-map get deploy food-truck-map -o jsonpath='{.spec.template.spec.containers[0].image}')
+kubectl -n default run policy-check --rm -i --restart=Never --image="$IMAGE" --command -- node -e 'setTimeout(() =>
+  fetch("http://food-truck-map.food-truck-map/healthz", { signal: AbortSignal.timeout(5000) })
+    .then(() => console.log("OPEN"), () => console.log("blocked")), 10000)'
+```
 
 ### 5. Public address (Phone or computer)
 
@@ -86,7 +104,7 @@ kubectl -n food-truck-map scale deploy/food-truck-map --replicas=1
 
 ## Backups
 
-An hourly job copies the database, without sessions, sign-in links and reports, to a private bucket. It fails until this is set up, and until the image tag names a commit that has `src/backup-job.ts`; the site runs without it.
+An hourly job copies the database, without sessions, sign-in links and reports, to a private bucket. It fails until this is set up; the site runs without it.
 
 1. **Bucket (Phone or computer).** In the Cloudflare dashboard, under R2 object storage, create a bucket with no public access. In its Settings, add a rule for all files under "Object Lifecycle Rules" (delete after 28 days) and under "Bucket lock rules" (14 days).
 2. **Key.** Create an R2 API token with "Object Read & Write", for this bucket only. Cloudflare shows its two keys and the endpoint once.
@@ -107,7 +125,7 @@ kubectl create secret generic food-truck-map-backup -n food-truck-map \
 kubectl -n food-truck-map create job --from=cronjob/food-truck-map-backup backup-now
 ```
 
-Within a minute the bucket holds a file and the check is green. If not, `kubectl -n food-truck-map logs job/backup-now` names the step that failed.
+Within a minute the bucket holds a file and the check is green. If not, `kubectl -n food-truck-map logs job/backup-now` names the step that failed. To run it again, first `kubectl -n food-truck-map delete job backup-now`.
 
 ### Restore drill (Computer, AC-15)
 
@@ -122,6 +140,14 @@ in_site node -e "$COUNT"
 ```
 
 Then remove the copy with `in_site rm /data/restore.db`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
+
+**A real restore** replaces the live data and signs everyone out. Do the drill, keep the copy, then run the commands below. The old data stays in `/data/before-restore.db`; delete it when all is well. Delete again any account deleted since that backup.
+
+```bash
+in_site node -e 'const { backup, DatabaseSync } = require("node:sqlite"); const live = "/data/food-truck-map.db";
+new DatabaseSync(live).prepare("VACUUM INTO ?").run("/data/before-restore.db"); backup(new DatabaseSync("/data/restore.db"), live)'
+kubectl -n food-truck-map rollout restart deploy/food-truck-map
+```
 
 ## New version and rollback (Computer)
 
