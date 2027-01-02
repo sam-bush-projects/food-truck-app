@@ -141,7 +141,7 @@ in_site node -e "$COUNT"
 
 Then remove the copy with `in_site sh -c 'rm -f /data/restore.db*'`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
 
-**A real restore** replaces the live data and signs everyone out. It works when the live database is damaged or the site's pod can't start. Accounts and stops added since the backup are lost. First download the newest good file as `$HOME/restore.db`. Run all the steps in the same terminal, and go on only if a step worked.
+**A real restore** replaces the live data and signs everyone out. It works when the live database is damaged or the site's pod can't start. Every change since the backup is lost: new accounts and stops, approvals and refusals, and cancelled or ended stops, which can show again. Until it is done, apply nothing else: that would start the site in the middle. First download the newest good file as `$HOME/restore.db`. Run all the steps in the same terminal, and go on only if a step worked.
 
 1. Take the site offline, and start a pod that holds only the volume.
 
@@ -192,13 +192,13 @@ const accounts = (db) => db.prepare("SELECT id, email FROM accounts").all();
 in_restore sh -c 'rm -f /data/restore.db*; cat > /data/restore.db' < "$HOME/restore.db" && in_restore node -e "$CHECK"
 ```
 
-3. Those accounts were deleted by their owners since the backup, so delete them from it too. Skip this if the old data was damaged or emptied: then the list is wrong, or step 2 ended in an error after the `ok` line.
+3. Those accounts were deleted by their owners since the backup, so delete them from it too. Skip this if the old data was damaged or emptied: then the list is wrong, or step 2 ended in an error after the `ok` line. Deleted accounts then come back, so tell the restored owners that anyone who deleted theirs must do it again.
 
 ```bash
 in_restore node -e "$CHECK" delete
 ```
 
-4. Put the backup in place, and the site online. The old data stays in `/data/before-restore.db`. To give up instead, run only the last line.
+4. Put the backup in place, and the site online. The old data stays in `/data/before-restore.db`. To give up instead, run only the last line, then step 5.
 
 ```bash
 in_restore sh -ec 'cd /data; test -s restore.db; test ! -s restore.db-wal; test ! -e before-restore.db
@@ -207,7 +207,7 @@ in_restore sh -ec 'cd /data; test -s restore.db; test ! -s restore.db-wal; test 
   in_ns delete pod restore && in_ns scale deploy/food-truck-map --replicas=1 && in_ns rollout status deploy/food-truck-map
 ```
 
-5. Open the site and check a truck. The old data still has sessions, reports and deleted accounts, so delete it within a day:
+5. Open the site, check a truck, and check that no stop shows that had ended. The old data still has sessions, reports and deleted accounts, so delete it within a day:
 
 ```bash
 in_ns exec deploy/food-truck-map -- sh -c 'rm -f /data/before-restore.db* /data/restore.db*'
