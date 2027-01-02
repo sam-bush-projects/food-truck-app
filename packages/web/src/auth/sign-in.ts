@@ -1,6 +1,6 @@
 // Sign-in by email link. A link works once, for 15 minutes.
 import type { DatabaseSync } from "node:sqlite";
-import { transaction } from "../db.ts";
+import { newId, transaction } from "../db.ts";
 import { hashToken, newToken, startSession } from "./session.ts";
 
 const LINK_MS = 15 * 60_000;
@@ -61,7 +61,10 @@ export function confirmLink(db: DatabaseSync, token: string, now: number): strin
       .get(now, hashToken(token), now - LINK_MS);
     if (!used) return undefined;
     const email = String(used["email"]);
-    db.prepare("INSERT INTO accounts (email) VALUES (?) ON CONFLICT (email) DO NOTHING").run(email);
+    db.prepare("INSERT INTO accounts (id, email) VALUES (?, ?) ON CONFLICT (email) DO NOTHING").run(
+      newId(),
+      email,
+    );
     const account = db.prepare("SELECT id FROM accounts WHERE email = ?").get(email);
     return startSession(db, Number(account?.["id"]), now);
   });
