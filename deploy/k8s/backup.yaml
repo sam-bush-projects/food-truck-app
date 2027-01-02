@@ -25,7 +25,7 @@ spec:
           affinity: { podAffinity: { requiredDuringSchedulingIgnoredDuringExecution: [{ topologyKey: kubernetes.io/hostname, labelSelector: { matchLabels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: site } } }] } }
           containers:
             - name: backup
-              image: ghcr.io/sam-bush-projects/food-truck-app:ad5d679670bdec88fbc06883bb6cd9248dd154bc
+              image: ghcr.io/sam-bush-projects/food-truck-app:a3ed81a09639f3c41a5aa199b028a28735a72e4f
               args: [node, src/backup-job.ts]
               securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
               # prettier-ignore
