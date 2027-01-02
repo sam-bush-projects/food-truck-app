@@ -100,13 +100,13 @@ Built before slice 5. AC-20: `packages/web/test/account-deletion.test.ts`, unit.
 | 3   | merged      | claude/project-thread-zm81ip | #53 |
 | 4   | merged      | claude/project-thread-4jueu3 | #54 |
 | 5   | not started |                              |     |
-| 6   | in review   | claude/project-thread-4jueu3 |     |
+| 6   | merged      | claude/project-thread-4jueu3 | #57 |
 
 ## Next session
 
 Start line: `Build slice 5 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action merge slice 6, then raise the image tags in `site.yaml` and `backup.yaml` to its commit, then build slice 5. Open follow-up, before a truck owner is invited: steps in `deploy/k8s/README.md` to restore when the live database is damaged or no pod stays up.
+Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action build slice 5. The site's files name slice 6's image. Small follow-up: `docs/specs/live-map.md` still says a refused owner can't sign up again; slice 6 changed that.
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 

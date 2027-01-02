@@ -139,15 +139,78 @@ in_site sh -c 'cat > /data/restore.db' < "$HOME/restore.db"
 in_site node -e "$COUNT"
 ```
 
-Then remove the copy with `in_site rm /data/restore.db`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
+Then remove the copy with `in_site sh -c 'rm -f /data/restore.db*'`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
 
-**A real restore** replaces the live data and signs everyone out. Do the drill, keep the copy, then run the commands below. It needs a running pod. The old data is kept in `/data/before-restore.db`, with its sessions and reports, so delete both copies within a day: `in_site rm /data/restore.db /data/before-restore.db`. An account deleted since that backup comes back: compare `/data/before-restore.db` (the old data) with the restored accounts, and tell each such owner to delete theirs again.
+**A real restore** replaces the live data and signs everyone out. It works when the live database is damaged or the site's pod can't start, but not if its image can't be pulled. Every change since the backup is lost: new accounts and stops, approvals and refusals, and cancelled or ended stops, which can show again. Until it is done, apply nothing else: that would start the site in the middle. First download the newest good file as `$HOME/restore.db`. Run all the steps in the same terminal, and go on only if a step worked.
+
+1. Take the site offline, and start a pod that holds only the volume.
 
 ```bash
-in_site node -e 'const { backup, DatabaseSync } = require("node:sqlite"); const live = "/data/food-truck-map.db";
-const copy = new DatabaseSync("/data/restore.db", { readOnly: true }); // stops here if the copy is missing
-new DatabaseSync(live).prepare("VACUUM INTO ?").run("/data/before-restore.db"); backup(copy, live)'
-kubectl -n food-truck-map rollout restart deploy/food-truck-map
+in_ns() { kubectl -n food-truck-map "$@"; }
+in_restore() { in_ns exec -i restore -- "$@"; }
+IMAGE=$(in_ns get deploy food-truck-map -o jsonpath='{.spec.template.spec.containers[0].image}')
+in_ns scale deploy/food-truck-map --replicas=0 &&
+  in_ns wait --for=delete pod -l app.kubernetes.io/component=site --timeout=120s &&
+  in_ns apply -f - <<END && in_ns wait --for=condition=Ready pod/restore --timeout=120s
+apiVersion: v1
+kind: Pod
+metadata: { name: restore, labels: { app.kubernetes.io/name: food-truck-map, app.kubernetes.io/component: restore } }
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
+  containers:
+    - name: restore
+      image: $IMAGE
+      command: [sleep, infinity]
+      securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+      volumeMounts: [{ name: data, mountPath: /data }]
+  volumes: [{ name: data, persistentVolumeClaim: { claimName: food-truck-map } }]
+END
+```
+
+2. Copy the backup in and check it. This must print `ok` and the number of accounts you expect, then each account that the backup has and the old data doesn't.
+
+```bash
+CHECK='const { DatabaseSync } = require("node:sqlite"), src = "/app/packages/web/src/";
+const open = (name) => new DatabaseSync(`/data/${name}.db`, { readOnly: true });
+const accounts = (db) => db.prepare("SELECT id, email FROM accounts").all();
+(async () => {
+  const copy = open("restore"), restored = accounts(copy);
+  console.log(copy.prepare("PRAGMA integrity_check").get().integrity_check, restored.length, "accounts");
+  copy.close();
+  const old = new Set(accounts(open("food-truck-map")).map(({ id }) => id));
+  const gone = restored.filter(({ id }) => !old.has(id));
+  console.log("Not in the old data:", gone);
+  if (process.argv[1] !== "delete") return;
+  const db = (await import(src + "db.ts")).openDatabase("/data/restore.db");
+  const { deleteAccount } = await import(src + "auth/account.ts");
+  for (const { id } of gone) deleteAccount(db, id, Date.now());
+  db.close();
+  console.log("Deleted:", gone.length);
+})()'
+in_restore sh -c 'rm -f /data/restore.db*; cat > /data/restore.db' < "$HOME/restore.db" && in_restore node -e "$CHECK"
+```
+
+3. Those accounts were deleted by their owners since the backup, so delete them from it too. Skip this if the old data was damaged or emptied: then the list is wrong, or step 2 ended in an error after the `ok` line. Deleted accounts then come back, so tell the restored owners that anyone who deleted theirs must do it again.
+
+```bash
+in_restore node -e "$CHECK" delete
+```
+
+4. Put the backup in place, and the site online. The old data stays in `/data/before-restore.db`. To give up instead, run only the last line, then step 5.
+
+```bash
+in_restore sh -ec 'cd /data; test -s restore.db; test ! -s restore.db-wal; test ! -e before-restore.db
+  for end in "" -wal -shm; do if test -e "food-truck-map.db$end"; then mv "food-truck-map.db$end" "before-restore.db$end"; fi; done
+  mv restore.db food-truck-map.db' &&
+  in_ns delete pod restore --ignore-not-found && in_ns scale deploy/food-truck-map --replicas=1 && in_ns rollout status deploy/food-truck-map
+```
+
+5. Open the site, check a truck, and check that no stop shows that had ended. The old data still has sessions, reports and deleted accounts, so delete it within a day:
+
+```bash
+in_ns exec deploy/food-truck-map -- sh -c 'rm -f /data/before-restore.db* /data/restore.db*'
 ```
 
 ## New version and rollback (Computer)
