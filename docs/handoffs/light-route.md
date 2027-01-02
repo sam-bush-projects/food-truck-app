@@ -47,16 +47,18 @@ Docs: an AC-7 row in `docs/setup.md`, and the spec index.
 
 | #   | State     | Branch                       | PR  |
 | --- | --------- | ---------------------------- | --- |
-| 1   | merged    | claude/project-thread-nd9tti |     |
+| 1   | merged    | claude/project-thread-nd9tti | #59 |
 | 2   | in review | claude/project-thread-nd9tti |     |
 
 ## Next session
 
 Start line: `Record light-route AC-7 and close docs/specs/light-route.md`, in a new session from latest main, after the first light slice merges.
 
-Now: branch claude/project-thread-nd9tti, uncommitted none, last `pnpm check` passed, next action queue the slice 2 PR when every check is green. Then close the spec: mark slice 2 merged, record AC-7, set the spec to `implemented`, move the lessons and delete this file.
+Now: branch claude/project-thread-nd9tti, uncommitted none, last `pnpm check` passed, next action queue the slice 2 PR when every check is green. Follow-up: template gap, step 11 of `reviewer` measures only committed work.
 
 Read: this file and the spec's AC-7.
+
+To close the spec: mark slice 2 merged, record AC-7, set the spec to `implemented`, move the lessons and delete this file.
 
 Lessons:
 
@@ -65,3 +67,4 @@ Lessons:
 - `approval-rules.test.ts` rejects "human", "approve" and "plan" close together in `implement-spec` and the handoff template.
 - `AGENTS.md` has 17 bytes left under its limit and is at 199 lines. Measure it with `wc -c -l` after each edit.
 - `docs/harness-bootstrap-prompt.md` lists the Slices columns without `Route`. The template fixes that first.
+- The `reviewer` runs before the commit, but its step 11 takes the size from `<base>...HEAD`, which sees only commits. `pnpm slice:size --light` counts uncommitted and untracked files, so rely on that. Reported to the template.
