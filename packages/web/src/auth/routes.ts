@@ -5,8 +5,9 @@ import { deleteCookie, setCookie } from "hono/cookie";
 import type { SendMail } from "../mailer.ts";
 import { networkHash } from "../network-hash.ts";
 import type { ClientAddress } from "../rate-limit.ts";
-import { COOKIE, isApprover, sessionToken } from "./access.ts";
-import { confirmPage, messagePage, signInPage } from "./pages.ts";
+import { COOKIE, isApprover, requireAccount, sessionToken } from "./access.ts";
+import { deleteAccount } from "./account.ts";
+import { confirmPage, deletedPage, deletePage, messagePage, signInPage } from "./pages.ts";
 import { endSession, SESSION_SECONDS, sessionAccount } from "./session.ts";
 import { confirmLink, linkEmail, normalEmail, requestLink } from "./sign-in.ts";
 
@@ -46,7 +47,8 @@ export function privatePages(app: Hono, limit: MiddlewareHandler, paths: string[
 
 export function addSignInRoutes(app: Hono, deps: Deps): void {
   const { db, now, publicUrl, sendMail } = deps;
-  privatePages(app, deps.limit, ["/sign-in/*", "/sign-out"]);
+  privatePages(app, deps.limit, ["/sign-in/*", "/sign-out", "/account/delete"]);
+  const owner = requireAccount(db, now);
 
   app.get("/sign-in", (c) => {
     const email = sessionAccount(db, sessionToken(c), now())?.email;
@@ -92,5 +94,13 @@ export function addSignInRoutes(app: Hono, deps: Deps): void {
     endSession(db, sessionToken(c));
     deleteCookie(c, COOKIE, FLAGS);
     return c.redirect("/sign-in", 303);
+  });
+
+  app.get("/account/delete", owner, (c) => c.html(deletePage()));
+
+  app.post("/account/delete", owner, (c) => {
+    deleteAccount(db, c.var.accountId, now());
+    deleteCookie(c, COOKIE, FLAGS);
+    return c.html(deletedPage());
   });
 }

@@ -18,7 +18,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 - A container image, and the Kubernetes files that run it on the product owner's own cluster, behind their existing Cloudflare Tunnel.
 - What the site needs behind a tunnel: the visitor's real address, a health check, and a refusal to start with unsafe settings.
 - Hourly backups outside the home, a tested restore, and an email when a backup or the site stops.
-- A short privacy page, since the site keeps owners' email addresses.
+- A short privacy page, since the site keeps owners' email addresses, and a button that deletes an owner's account.
 - Releases after a merge, each with one click from the product owner.
 
 **Out:** (each item says where it goes instead)
@@ -43,6 +43,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 - **Backups:** each hour a job copies the database, removes sessions, sign-in links and "Not here" reports from the copy, and uploads it to a private bucket. So a restore signs everyone out, and reports are still gone within a day. Files are deleted after 28 days and locked for their first 14. At 2 GB in the bucket the job stops and fails, to stay inside the free amount.
 - **Alerts:** a missing backup and an unreachable site each email the product owner.
 - **Privacy page:** `/privacy`, linked from every page. It says what is kept, for how long and where: an owner's email and truck, hashed addresses, the cookies, Cloudflare and Resend.
+- **Deleting an account:** a signed-in owner opens "Delete my account", reads what goes, and confirms once. The account, its truck, stops, weekly repeats, their reports and every session go at once, and its unused sign-in links stop working. An account is otherwise kept. Backups hold a deleted account for up to 29 days more. Signing in again starts an empty account, whose truck needs approval again.
 - **Releases:** a merge that changes the site builds an image. A job then waits for the product owner's click and puts exactly that commit online. Its access to the cluster covers this site's named objects only. Agents never approve a release.
 
 ## Acceptance criteria
@@ -66,6 +67,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 - **AC-17:** Given the cluster role for the release job, when it is parsed, then it is limited to one namespace, names each object, has no wildcard, and can't read Secrets, run commands in the site or delete its volume. — `packages/harness/test/release.test.ts`
 - **AC-18:** Given stand-ins for `kubectl` and `curl`, when `deploy.sh` runs, then it applies exactly the checked-out commit, waits for it, and asks the public `/healthz`; if a newer commit is already online, the new copy isn't ready in 180 seconds or `/healthz` isn't 200 within 60, it exits with code 1, names the step and prints the rollback command. — `packages/harness/test/release.test.ts`
 - **AC-19 (live procedure):** Given the release access is set up, when a pull request that changes the site merges, then nothing changes online until the product owner approves the run; after it, the run is green and `kubectl -n food-truck-map get deploy -o wide` shows that commit. — results recorded below after merge.
+- **AC-20:** Given two owners with trucks, stops, weekly repeats, reports and sessions, when one opens `/account/delete`, then nothing changes yet; when they confirm, every row of theirs is gone, each of their sessions and unused links has stopped working, and the other owner's rows are untouched. Signed out, or from another origin, nothing is deleted. `/sign-in` links to it, and `/privacy` names it. — `packages/web/test/account-deletion.test.ts`
 
 ## Slices
 
@@ -76,6 +78,7 @@ Only someone running the code can see the site. Truck owners and customers need 
 | 3   | AC-7, AC-8, AC-9, AC-10, AC-11 | The site is online at its public address, started by hand, with an outage email. One slice: the live check needs all of it.       | 390             |
 | 4   | AC-12, AC-13, AC-14, AC-15     | Hourly backups with a tested restore, and the privacy page that says where they are. No truck owner is invited before this ships. | 390             |
 | 5   | AC-16, AC-17, AC-18, AC-19     | A merged change goes online after one click.                                                                                      | 390             |
+| 6   | AC-20                          | An owner deletes their own account. Built before slice 5, and before any truck owner is invited.                                  | 200             |
 
 Slice 3 needs the first image, so slice 1 also publishes one from `main`; slice 5 adds the release job to that workflow.
 
@@ -131,6 +134,7 @@ Product-owner decisions, dated.
 - 2026-12-31 (from the agreed brief): own server behind a tunnel, so its address stays hidden; containers; backups kept elsewhere; an outage alert; under $25 a month.
 - 2027-01-01: spec approved, with the slices in order and the default answer to every open question. The address is trucks.samuelbush.me for now.
 - 2027-01-01: the street map file is kept in this repository, not in a GitHub release. Each map update adds about 8 MB to the history for good.
+- 2027-01-02: owners delete their own account with a button on the site, instead of asking by email. Chosen on a decision card; AC-20 and slice 6 were added for it.
 
 ## Dependencies
 
