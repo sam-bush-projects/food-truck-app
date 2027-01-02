@@ -63,13 +63,13 @@ kubectl -n food-truck-map rollout status deploy/food-truck-map
 
 If it doesn't finish, run `kubectl -n food-truck-map get pods,pvc`, then `kubectl -n food-truck-map logs deploy/food-truck-map`. A refused start names the setting.
 
-Then check that the cluster enforces the policies, from a pod they must block. It must print `blocked`. If it prints `OPEN`, skip step 5: any pod could pose as any visitor.
+Then check that the cluster enforces the policies, from a pod they must block. It must print `blocked` with `TimeoutError` or `ECONNREFUSED`; with `ENOTFOUND` or `EAI_AGAIN` the test proved nothing. If it prints `OPEN`, skip step 5: any pod could pose as any visitor.
 
 ```bash
 IMAGE=$(kubectl -n food-truck-map get deploy food-truck-map -o jsonpath='{.spec.template.spec.containers[0].image}')
 kubectl -n default run policy-check --rm -i --restart=Never --image="$IMAGE" --command -- node -e 'setTimeout(() =>
   fetch("http://food-truck-map.food-truck-map/healthz", { signal: AbortSignal.timeout(5000) })
-    .then(() => console.log("OPEN"), () => console.log("blocked")), 10000)'
+    .then(() => console.log("OPEN"), (error) => console.log("blocked", error.cause?.code ?? error.name)), 10000)'
 ```
 
 ### 5. Public address (Phone or computer)
@@ -141,11 +141,12 @@ in_site node -e "$COUNT"
 
 Then remove the copy with `in_site rm /data/restore.db`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
 
-**A real restore** replaces the live data and signs everyone out. Do the drill, keep the copy, then run the commands below. The old data stays in `/data/before-restore.db`; delete it when all is well. Delete again any account deleted since that backup.
+**A real restore** replaces the live data and signs everyone out. Do the drill, keep the copy, then run the commands below. It needs a running pod. The old data is kept in `/data/before-restore.db`, with its sessions and reports, so delete both copies within a day: `in_site rm /data/restore.db /data/before-restore.db`. Delete again any account deleted since that backup.
 
 ```bash
 in_site node -e 'const { backup, DatabaseSync } = require("node:sqlite"); const live = "/data/food-truck-map.db";
-new DatabaseSync(live).prepare("VACUUM INTO ?").run("/data/before-restore.db"); backup(new DatabaseSync("/data/restore.db"), live)'
+const copy = new DatabaseSync("/data/restore.db", { readOnly: true }); // stops here if the copy is missing
+new DatabaseSync(live).prepare("VACUUM INTO ?").run("/data/before-restore.db"); backup(copy, live)'
 kubectl -n food-truck-map rollout restart deploy/food-truck-map
 ```
 
