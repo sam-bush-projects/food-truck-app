@@ -125,3 +125,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | deploy                 | AC-11       | The uptime check (row above); `deploy/k8s/README.md` step 7                                            | pending                                             |
 | deploy                 | AC-15       | The backups row above; `deploy/k8s/README.md` "Restore drill"                                          | pending                                             |
 | deploy                 | AC-15       | The drill above, before a truck owner is invited; `deploy/k8s/README.md` "A real restore", all 5 steps | pending                                             |
+| light-route            | AC-7        | The first light slice built after slice 2 merges: its PR body and session transcript                   | pending                                             |
