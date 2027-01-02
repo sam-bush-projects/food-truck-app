@@ -91,14 +91,14 @@ Source:
 | 1   | merged      | claude/project-thread-liyc75 | #50 |
 | 2   | merged      | claude/project-thread-9y5pcp | #51 |
 | 3   | merged      | claude/project-thread-zm81ip | #53 |
-| 4   | in review   | claude/project-thread-4jueu3 |     |
+| 4   | merged      | claude/project-thread-4jueu3 | #54 |
 | 5   | not started |                              |     |
 
 ## Next session
 
 Start line: `Build slice 5 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action merge slice 4; then, before slice 5, a PR that puts slice 4's commit in the image tags of `site.yaml` and `backup.yaml` and adds to `deploy/k8s/README.md` the real restore and the checks of network policies and Traefik's labels (left out for size), and one that adds a command to delete an account, once the owner has answered (Slice 4).
+Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action build slice 5. Open follow-up: a PR with a command that deletes an account, or a change to `/privacy`, once the owner has answered (Slice 4); it must be done before a truck owner is invited.
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 
