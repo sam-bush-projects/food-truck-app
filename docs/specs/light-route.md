@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2027-01-02
@@ -157,7 +157,7 @@ Product-owner decisions, dated.
 
 - 2027-01-01, in the template: the maintainer approved the spec with every default: a light slice skips everything but the `reviewer`, the hooks and the checks; it touches no sensitive path; it is at most 200 core lines; and it still needs an approved spec.
 - 2027-01-01, in the template: the maintainer approved four additions from the review: a slice that stops being light is marked `full` first; the handoff is always written; `pnpm slice:size --light` runs again before the commit; and it never hides another failure. Slice 1's PR may touch four specs, for the dated notes.
-- 2027-01-02: ported from template PR 164 with the criteria and the defaults unchanged. Waiting for the maintainer's approval for this repo.
+- 2027-01-02: ported from template PR 164 with the criteria and the defaults unchanged. The maintainer approved it for this repo the same day, with slice 1's notes in older specs.
 
 ## Dependencies
 
