@@ -4,8 +4,9 @@ import { site } from "./helpers/owner.ts";
 
 const at = (time: string, day = 12) => Date.parse(`2027-05-${day}T${time}:00-06:00`);
 
-async function owner(app = site(), email = "owner@example.com", accountId = 1) {
+async function owner(app = site(), email = "owner@example.com") {
   const cookie = await app.signIn(email);
+  const accountId = app.accountId(email);
   const truck = { accountId, name: "Taco Cart", food: "Tacos", link: "https://x.test/" };
   const truckId = addTruck(app.db, { ...truck, status: "approved" });
   const spot = { truckId, place: "Library Lot", lat: 40.23, lon: -111.66 };
@@ -114,7 +115,7 @@ describe("live-map", () => {
 
   it("AC-22: another truck's stop is 404, signed out 401, and no truck is sent on", async () => {
     const app = await owner();
-    const other = await owner(app, "other@example.com", 2);
+    const other = await owner(app, "other@example.com");
     const id = app.seed();
     const newcomer = await app.signIn("new@example.com");
     for (const action of ["here", "more-time", "back-soon", "back", "leave", "put-back"]) {

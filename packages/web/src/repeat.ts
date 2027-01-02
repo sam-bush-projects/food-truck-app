@@ -1,7 +1,7 @@
 // Weekly repeats. Each date is an ordinary stop, so check-in, change, cancel and reports work
 // on it unchanged.
 import type { DatabaseSync } from "node:sqlite";
-import { addStop, transaction } from "./db.ts";
+import { addStop, newId, transaction } from "./db.ts";
 import { dated, fromDenver, weeksLater } from "./denver-time.ts";
 import { checkStop, overlapping, ownStop, type TypedStop } from "./schedule.ts";
 
@@ -64,10 +64,11 @@ export function saveRepeat(
         return [`Start: on ${on} this overlaps your stop at ${other["place"]}.`];
       }
     }
-    const sql = `INSERT INTO repeats (truck_id, place, lat, lon, starts, ends)
-                 VALUES (?, ?, ?, ?, ?, ?)`;
-    const added = db.prepare(sql).run(truckId, place, lat, lon, starts, ends);
-    for (const date of dates) addDate(db, Number(added.lastInsertRowid), repeat, date);
+    const sql = `INSERT INTO repeats (id, truck_id, place, lat, lon, starts, ends)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)`;
+    const id = newId();
+    db.prepare(sql).run(id, truckId, place, lat, lon, starts, ends);
+    for (const date of dates) addDate(db, id, repeat, date);
     return [];
   });
 }

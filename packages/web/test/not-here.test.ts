@@ -10,7 +10,8 @@ const ASKED = /Customers say you(?:'|&#39;)re not at Library Lot\. Are you still
 async function openStop() {
   const app = site();
   const owner = await app.signIn();
-  const truck = { accountId: 1, name: "Taco Cart", food: "Tacos", link: "https://x.test/" };
+  const accountId = app.accountId();
+  const truck = { accountId, name: "Taco Cart", food: "Tacos", link: "https://x.test/" };
   const truckId = addTruck(app.db, { ...truck, status: "approved" });
   const { now } = app.client;
   const spot = { truckId, place: "Library Lot", lat: 40.23, lon: -111.66 };

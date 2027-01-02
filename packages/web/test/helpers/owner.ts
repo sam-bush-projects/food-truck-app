@@ -39,7 +39,9 @@ export function site(mailError?: Error, adminEmail: string | null = ADMIN) {
   const signIn = async (email = EMAIL) => cookieOf(await confirm(await link(email)));
   const signedIn = async (cookie: string) =>
     (await (await get("/sign-in", cookie)).text()).includes(EMAIL);
-  return { db, mails, client, get, post, ask, link, confirm, signIn, signedIn };
+  const accountId = (email = EMAIL) =>
+    Number(db.prepare("SELECT id FROM accounts WHERE email = ?").get(email)?.["id"]);
+  return { db, mails, client, get, post, ask, link, confirm, signIn, signedIn, accountId };
 }
 
 export const cookieOf = (reply: Response) => reply.headers.get("Set-Cookie")?.split(";")[0] ?? "";

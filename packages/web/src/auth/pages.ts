@@ -45,7 +45,10 @@ export function signInPage(signedInAs?: string, approver = false) {
     return page(
       html`<p>Signed in as ${signedInAs}</p>
         <p><a href="/my-truck">My truck</a></p>
-        ${approver ? html`<p><a href="/approvals">Trucks waiting for approval</a></p>` : ""} ${out}`,
+        ${approver ? html`<p><a href="/approvals">Trucks waiting for approval</a></p>` : ""} ${out}
+        <p>
+          <small><a href="/account/delete">Delete my account</a></small>
+        </p>`,
     );
   }
   const fields = html`<p><label for="email">Email</label></p>
@@ -62,3 +65,27 @@ export function confirmPage(email: string, token: string) {
       ${form("/sign-in/confirm", fields)}`,
   );
 }
+
+export function deletePage() {
+  return page(
+    html`<p>
+        This deletes your account, your truck, its stops and weekly repeats, and the reports on
+        them, and signs you out everywhere.
+      </p>
+      <p>It happens at once and can't be undone.</p>
+      <p>
+        A record of a sign-in link, with your email, goes within 2 hours. Backups hold the rest for
+        up to 29 days more.
+      </p>
+      ${form("/account/delete", html`<button>Delete my account</button>`)}
+      <p><a href="/sign-in">Keep my account and go back</a></p>`,
+    "Delete my account",
+  );
+}
+
+export const deletedPage = () =>
+  page(
+    html`<p>Your account is deleted.</p>
+      <p><a href="/">Back to the map</a></p>`,
+    "Account deleted",
+  );

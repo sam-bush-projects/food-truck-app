@@ -103,9 +103,23 @@ export function openDatabase(path: string): DatabaseSync {
   return db;
 }
 
+let lastId = 0;
+
+/**
+ * The id for a new account, truck, stop or repeat. SQLite gives a deleted highest id to the next
+ * row, so an old link or form could act on someone else's. These come from the time, in
+ * microseconds: always growing, so lists by id stay oldest first, and exact as a number until
+ * 2255. After a restart only the clock keeps them growing, so it must not have gone back.
+ */
+export function newId(): number {
+  lastId = Math.max(lastId + 1, Date.now() * 1000);
+  return lastId;
+}
+
 export function addAccount(db: DatabaseSync, email: string): number {
-  const result = db.prepare("INSERT INTO accounts (email) VALUES (?)").run(email);
-  return Number(result.lastInsertRowid);
+  const id = newId();
+  db.prepare("INSERT INTO accounts (id, email) VALUES (?, ?)").run(id, email);
+  return id;
 }
 
 export function addTruck(
@@ -118,10 +132,11 @@ export function addTruck(
     status: "waiting" | "approved" | "refused";
   },
 ): number {
-  const result = db
-    .prepare("INSERT INTO trucks (account_id, name, food, link, status) VALUES (?, ?, ?, ?, ?)")
-    .run(truck.accountId, truck.name, truck.food, truck.link, truck.status);
-  return Number(result.lastInsertRowid);
+  const id = newId();
+  db.prepare(
+    "INSERT INTO trucks (id, account_id, name, food, link, status) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(id, truck.accountId, truck.name, truck.food, truck.link, truck.status);
+  return id;
 }
 
 export function addStop(
@@ -129,22 +144,22 @@ export function addStop(
   stop: StopTimes & { truckId: number; place: string; lat: number; lon: number },
   repeat?: { id: number; date: string },
 ): number {
-  const result = db
-    .prepare(
-      `INSERT INTO stops
-         (truck_id, place, lat, lon, starts_at, ends_at, checked_in_at, repeat_id, repeat_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      stop.truckId,
-      stop.place,
-      stop.lat,
-      stop.lon,
-      stop.startsAt,
-      stop.endsAt,
-      stop.checkedInAt,
-      repeat?.id ?? null,
-      repeat?.date ?? null,
-    );
-  return Number(result.lastInsertRowid);
+  const id = newId();
+  db.prepare(
+    `INSERT INTO stops
+       (id, truck_id, place, lat, lon, starts_at, ends_at, checked_in_at, repeat_id, repeat_date)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    stop.truckId,
+    stop.place,
+    stop.lat,
+    stop.lon,
+    stop.startsAt,
+    stop.endsAt,
+    stop.checkedInAt,
+    repeat?.id ?? null,
+    repeat?.date ?? null,
+  );
+  return id;
 }
