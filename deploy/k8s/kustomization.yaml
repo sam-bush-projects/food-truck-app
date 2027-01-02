@@ -5,3 +5,4 @@ resources:
   - namespace.yaml
   - site.yaml
   - network-policies.yaml
+  - backup.yaml

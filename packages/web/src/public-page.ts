@@ -147,6 +147,11 @@ export const STYLE = html`<style>
   }
 </style>`;
 
+// On the red background, so white.
+export const FOOTER = html`<p style="text-align:center;padding:16px">
+  <a href="/privacy" style="color:#fff">Privacy</a>
+</p>`;
+
 /** What a page with a map loads. */
 export const MAP_ASSETS = html`<link rel="stylesheet" href="/vendor/maplibre-gl.css" />
   <script src="/vendor/pmtiles.js" defer></script>
@@ -180,6 +185,7 @@ export function publicPage(stops: PublicStop[], now: number) {
           </div>
           <p class="card">Own a truck? <a href="/sign-in">Sign in</a></p>
         </main>
+        ${FOOTER}
       </body>
     </html>`;
 }

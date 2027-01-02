@@ -10,10 +10,15 @@ COPY packages/web/package.json packages/web/
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')" \
   && pnpm install --frozen-lockfile --prod --ignore-scripts --filter @ai-bootstrap/web
 
+# The backup job's upload tool. The slim image has neither it nor CA certificates.
+FROM rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 AS rclone
+
 FROM base
 LABEL org.opencontainers.image.source=https://github.com/sam-bush-projects/food-truck-app
 ENV NODE_ENV=production HOST=0.0.0.0 DATABASE_PATH=/data/food-truck-map.db
 COPY --from=deps /app /app
+COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+COPY --from=rclone /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 WORKDIR /app/packages/web
 COPY packages/web/src src
 COPY packages/web/public public

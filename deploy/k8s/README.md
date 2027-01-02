@@ -28,13 +28,14 @@ install -m 600 /dev/null "$HOME/food-truck-map.env"
 nano "$HOME/food-truck-map.env"
 ```
 
-It holds these four lines, with no quotes around the values. `HASH_KEY` is the output of `openssl rand -hex 32`; `ADMIN_EMAIL` is the address you sign in with.
+It holds these five lines, with no quotes around the values. `HASH_KEY` is the output of `openssl rand -hex 32`; `ADMIN_EMAIL` is the address you sign in with. `CONTACT_EMAIL` is shown to everyone on the privacy page, and must be an address you read.
 
 ```ini
 SMTP_URL=smtps://resend:<API key>@smtp.resend.com:465
 MAIL_FROM=Food Truck Map <trucks@alerts.samuelbush.me>
 HASH_KEY=<random value>
 ADMIN_EMAIL=<your address>
+CONTACT_EMAIL=<public address>
 ```
 
 Create the Secret with the command below, then delete the file or keep it somewhere safe. To change a value later, run it again, then restart the site with the command in step 6.
@@ -59,7 +60,7 @@ Do this last, so that the address never shows an error page. In the Cloudflare d
 
 ### 6. Check the site (AC-10)
 
-Until the site has backups and a privacy page (slice 4 of the spec), invite no truck owner.
+Invite no truck owner before the backups work too ([Backups](#backups)).
 
 1. On a phone, with Wi-Fi off, open https://trucks.samuelbush.me. The map shows streets.
 2. Ask for a sign-in link with your `ADMIN_EMAIL` address. The email arrives, and its link signs you in.
@@ -83,6 +84,45 @@ kubectl -n food-truck-map scale deploy/food-truck-map --replicas=0
 kubectl -n food-truck-map scale deploy/food-truck-map --replicas=1
 ```
 
+## Backups
+
+An hourly job copies the database, without sessions, sign-in links and reports, to a private bucket. It fails until this is set up, and until the image tag names a commit that has `src/backup-job.ts`; the site runs without it.
+
+1. **Bucket (Phone or computer).** In the Cloudflare dashboard, under R2 object storage, create a bucket with no public access. In its Settings, add a rule for all files under "Object Lifecycle Rules" (delete after 28 days) and under "Bucket lock rules" (14 days).
+2. **Key.** Create an R2 API token with "Object Read & Write", for this bucket only. Cloudflare shows its two keys and the endpoint once.
+3. **Alert.** In a free Healthchecks.io account, add a check with a period and a grace time of 1 hour each, and its email alert on.
+4. **Secret (Computer).** As in [step 3](#3-secret-computer), fill `$HOME/food-truck-map-backup.env` with these lines. Then create the Secret, and run the job once.
+
+```ini
+RCLONE_CONFIG_R2_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
+RCLONE_CONFIG_R2_ACCESS_KEY_ID=<access key id>
+RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=<secret access key>
+BACKUP_BUCKET=<bucket name>
+BACKUP_PING_URL=<the check's ping URL>
+```
+
+```bash
+kubectl create secret generic food-truck-map-backup -n food-truck-map \
+  --from-env-file="$HOME/food-truck-map-backup.env" --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n food-truck-map create job --from=cronjob/food-truck-map-backup backup-now
+```
+
+Within a minute the bucket holds a file and the check is green. If not, `kubectl -n food-truck-map logs job/backup-now` names the step that failed.
+
+### Restore drill (Computer, AC-15)
+
+Download the newest file from the bucket, as `$HOME/restore.db`. These commands copy it beside the live database and count both. The numbers must match, unless an owner changed something since.
+
+```bash
+in_site() { kubectl -n food-truck-map exec -i deploy/food-truck-map -- "$@"; }
+COUNT='for (const file of ["restore", "food-truck-map"]) console.log(file, new (require("node:sqlite").DatabaseSync)(`/data/${file}.db`)
+  .prepare("SELECT (SELECT count(*) FROM accounts) AS accounts, (SELECT count(*) FROM trucks) AS trucks, (SELECT count(*) FROM stops) AS stops").get())'
+in_site sh -c 'cat > /data/restore.db' < "$HOME/restore.db"
+in_site node -e "$COUNT"
+```
+
+Then remove the copy with `in_site rm /data/restore.db`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
+
 ## New version and rollback (Computer)
 
-By hand until slice 5 of the spec adds releases: through a pull request, change the image tag in `site.yaml` to a commit whose `release` workflow run on `main` is green. After the merge, apply it on the computer, as in [step 4](#4-apply-computer). After slice 5, applying these files by hand can put an older image back. To roll back, run `kubectl -n food-truck-map rollout undo deploy/food-truck-map`, then put the old tag in `site.yaml` too, or the next apply brings the bad version back.
+By hand until slice 5 of the spec adds releases: through a pull request, change the image tag in `site.yaml` and `backup.yaml` to a commit whose `release` workflow run on `main` is green. After the merge, apply it on the computer, as in [step 4](#4-apply-computer). After slice 5, applying these files by hand can put an older image back. To roll back, run `kubectl -n food-truck-map rollout undo deploy/food-truck-map`, then put the old tag in both files too, or the next apply brings the bad version back.

@@ -1,6 +1,6 @@
 # packages/web
 
-The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slices 1 and 2: a container image, `GET /healthz`, a clean stop, the visitor's address behind a proxy, and no start with unsafe settings). Slice 3 adds the cluster files and their runbook, `deploy/k8s/`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
+The website and its server: `docs/specs/live-map.md`, and `docs/specs/deploy.md` for putting it online (slices 1 and 2: a container image, `GET /healthz`, a clean stop, the visitor's address behind a proxy, and no start with unsafe settings). Slice 3 adds the cluster files and their runbook, `deploy/k8s/`; slice 4 the hourly backup and `/privacy`. Built so far: slices 1, 9, 10, 2, 3, 4, 5, 11, 6, 7 and 8: a public map and list of open and coming stops, owner sign-in, truck sign-up with approval, the owner's schedule with check-in and the other one-tap buttons and weekly repeats, and "Not here" reports.
 
 ## Commands
 
@@ -21,7 +21,7 @@ Settings (environment): `DATABASE_PATH` (default `data/food-truck-map.db`, not c
 
 Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`; links use it, and posts from another origin get 403); `SMTP_URL` and `MAIL_FROM` (without `SMTP_URL` mail goes to the terminal); `HASH_KEY` (random each start when unset, which restarts the per-network limit). An `https:` `PUBLIC_URL` refuses to start without `HASH_KEY` or an `smtps:` `SMTP_URL`, and adds `Strict-Transport-Security` for its host alone.
 
-`ADMIN_EMAIL`, never printed: the account with this address approves trucks, at `/approvals`. Unset, nobody can; a value that isn't one address stops the server from starting.
+`ADMIN_EMAIL`, never printed: the account with this address approves trucks, at `/approvals`. Unset, nobody can; a value that isn't one address stops the server from starting. `CONTACT_EMAIL`, with the same check, is shown to everyone on `/privacy`.
 
 ## Map
 
@@ -53,16 +53,19 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `src/check-in.ts`         | Domain: `taps()`, which buttons fit a stop, and `tap()`.                                        |
 | `src/not-here.ts`         | Domain: "Not here" reports: count once, ask the owner, clear, delete after 23 h.                |
 | `src/not-here-routes.ts`  | `/stops/:id/not-here`, with `not-here-page.ts`.                                                 |
+| `src/backup.ts`           | `backUp()`: a copy without the private tables. `backup-job.ts`: the hourly job on the cluster.  |
+| `src/privacy-page.ts`     | `/privacy`: what is kept, for how long and where.                                               |
 | `src/mailer.ts`           | `smtpMailer()` and `printMail`. `network-hash.ts`: keyed address hash.                          |
 | `src/sample.ts`           | `addSampleData()` and the `sample` command.                                                     |
 
 ## Specs
 
 - `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/repeat.test.ts` (AC-20, AC-21), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
-- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3, AC-6), `test/client-address.test.ts` (AC-4), `test/public-page.test.ts` (AC-5)
+- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3, AC-6), `test/client-address.test.ts` (AC-4), `test/public-page.test.ts` (AC-5), `test/backup.test.ts` (AC-12), `packages/harness/test/backup-job.test.ts` (AC-13), `test/privacy.test.ts` (AC-14); others are in the spec
 
 ## Gotchas
 
+- A new table with private or short-lived rows must be emptied in `src/backup.ts`. Keep `/privacy` true when what is stored changes.
 - A new folder that the server reads needs a `COPY` in `Dockerfile` and a `!` line in `Dockerfile.dockerignore`.
 - A cancelled stop stays in the table with `cancelled_at` set: every stop query must leave it out.
 - Each weekly date is an ordinary stop with `repeat_id` and `repeat_date`, which stays when the date is moved. A cancelled date's row keeps `topUp()` from adding it again: never delete it.

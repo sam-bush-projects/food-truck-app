@@ -33,6 +33,7 @@ describe("deploy", () => {
     await docker("run", ...flags, "--publish", "127.0.0.1::3000", image);
 
     expect(await docker("exec", name, "id", "-u")).not.toBe("0");
+    expect(await docker("exec", name, "rclone", "version")).toContain("rclone v");
     const url = `http://${await docker("port", name, "3000/tcp")}`;
     await expect
       .poll(async () => (await fetch(`${url}/healthz`)).status, { timeout: 30_000 })
