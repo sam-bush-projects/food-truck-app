@@ -79,6 +79,7 @@ The harness specs came with the template. Work still pending on them happens in 
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |
+| [light-route](light-route.md) | harness | root, harness | approved |
 | [live-map](live-map.md) | product | web | approved (AC-8 pending after merge) |
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
