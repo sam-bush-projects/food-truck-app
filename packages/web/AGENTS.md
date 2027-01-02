@@ -44,6 +44,7 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 | `Dockerfile`              | The image; `Dockerfile.dockerignore` lists what goes in.                                        |
 | `src/db.ts`               | SQLite (`node:sqlite`): migrations and inserts.                                                 |
 | `src/auth/`               | Sign-in: links, sessions, `sameSiteOnly()`, routes and pages.                                   |
+| `src/auth/account.ts`     | `deleteAccount()`: an owner's account and every row of theirs, for `/account/delete`.           |
 | `src/truck.ts`            | Domain: sign-up field rules and approval. Writes a truck's status.                              |
 | `src/truck-routes.ts`     | `/my-truck` and `/approvals`, with `owner-page.ts`, `approval-page.ts`.                         |
 | `src/schedule.ts`         | Domain: launch area, stop rules (times, 16 h, overlap), cancel.                                 |
@@ -61,11 +62,13 @@ Sign-in settings, never printed: `PUBLIC_URL` (default `http://localhost:<port>`
 ## Specs
 
 - `docs/specs/live-map.md` → `test/stop-state.test.ts` (AC-1, AC-2), `test/public-stops.test.ts` (AC-3), `test/rate-limit.test.ts` (rate limit), `test/server.e2e.test.ts` (AC-4), `test/map-data.test.ts` (AC-5), `test/public-page.test.ts` (AC-6), `test/map-fallback.test.ts` (AC-7), `test/sign-in.test.ts` (AC-9 to AC-11), `test/session.test.ts` (AC-12, AC-13), `test/truck-signup.test.ts` (AC-14), `test/approval.test.ts` (AC-15, AC-16), `test/schedule.test.ts` (AC-17 to AC-19), `test/repeat.test.ts` (AC-20, AC-21), `test/check-in.test.ts` (AC-22 to AC-24), `test/owner-page.test.ts` (AC-25), `test/not-here.test.ts` (AC-26 to AC-29); AC-8 is a live procedure
-- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3, AC-6), `test/client-address.test.ts` (AC-4), `test/public-page.test.ts` (AC-5), `test/backup.test.ts` (AC-12), `packages/harness/test/backup-job.test.ts` (AC-13), `test/privacy.test.ts` (AC-14); others are in the spec
+- `docs/specs/deploy.md` → `test/image.e2e.test.ts` (AC-1), `test/health.test.ts` (AC-2), `test/server.e2e.test.ts` (AC-3, AC-6), `test/client-address.test.ts` (AC-4), `test/public-page.test.ts` (AC-5), `test/backup.test.ts` (AC-12), `packages/harness/test/backup-job.test.ts` (AC-13), `test/privacy.test.ts` (AC-14), `test/account-deletion.test.ts` (AC-20); others are in the spec
 
 ## Gotchas
 
 - A new table with private or short-lived rows must be emptied in `src/backup.ts`. Keep `/privacy` true when what is stored changes.
+- A new table with an owner's rows must be handled in `src/auth/account.ts`.
+- An insert into `accounts`, `trucks`, `stops` or `repeats` gives its id from `newId()` (`src/db.ts`): SQLite reuses a deleted highest one.
 - A new folder that the server reads needs a `COPY` in `Dockerfile` and a `!` line in `Dockerfile.dockerignore`.
 - A cancelled stop stays in the table with `cancelled_at` set: every stop query must leave it out.
 - Each weekly date is an ordinary stop with `repeat_id` and `repeat_date`, which stays when the date is moved. A cancelled date's row keeps `topUp()` from adding it again: never delete it.

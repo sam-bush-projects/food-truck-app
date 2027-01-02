@@ -3,7 +3,9 @@ import { html } from "hono/html";
 import { page } from "./auth/pages.ts";
 
 export function privacyPage(contactEmail?: string) {
-  const write = contactEmail ? html`, to <a href="mailto:${contactEmail}">${contactEmail}</a>` : "";
+  const questions = contactEmail
+    ? html`<p>Questions? Write to <a href="mailto:${contactEmail}">${contactEmail}</a>.</p>`
+    : "";
   return page(
     html`<h3>Visitors</h3>
       <p>
@@ -13,15 +15,15 @@ export function privacyPage(contactEmail?: string) {
       </p>
       <h3>Truck owners</h3>
       <p>
-        We keep your email and your truck's details, stops and weekly repeats until you ask us to
-        delete them. A sign-in link record (the email typed and a hashed network address) is deleted
+        We keep your email and your truck's details, stops and weekly repeats until you delete your
+        account. A sign-in link record (the email typed and a hashed network address) is deleted
         within 2 hours. The sign-in cookie lasts 30 days.
       </p>
       <p>Everyone can see an approved truck's name, food and stops.</p>
       <h3>Deleting your account</h3>
       <p>
-        Write from your account's email address${write}. We delete it within 30 days. Backups hold
-        it for up to 29 days more.
+        Sign in and choose "Delete my account". It is deleted at once, except sign-in link records,
+        which go within 2 hours. Backups hold the rest for up to 29 days more.
       </p>
       <h3>Where it is kept</h3>
       <p>
@@ -34,6 +36,7 @@ export function privacyPage(contactEmail?: string) {
         sign-in emails and keeps them for 30 days. The street map comes from this site. The
         Directions link opens Google Maps.
       </p>
+      ${questions}
       <p><a href="/">Back to the map</a></p>`,
     "Privacy",
   );

@@ -63,11 +63,19 @@ Source:
 
 - `src/backup.ts`: `VACUUM INTO` a new file, delete the three private tables' rows there, `VACUUM` again, check integrity, leave no `-wal` file. `src/backup-job.ts`: size check, upload, stored-size check, ping. An hourly CronJob on the site's node that never overlaps itself, with its own network policy.
 - `src/privacy-page.ts`, linked from `public-page.ts` and `page()` in `auth/pages.ts`. It shows the new setting `CONTACT_EMAIL`. An hourly run deletes old sign-in links and ended sessions, so that its times are true.
-- An account is kept until its owner asks by email, then deleted within 30 days: recommended to the product owner 2027-01-01, answer pending.
 
 ### Slice 5
 
 - `deploy/deploy.sh`, the role and binding (kept out of what the release job applies), and a `release` job in `release.yml`, skipped until a repository variable is set.
+
+### Slice 6
+
+Built before slice 5. AC-20: `packages/web/test/account-deletion.test.ts`, unit.
+
+- `src/auth/account.ts`: `deleteAccount(db, accountId, now)`, one transaction, children first (`stops` before `repeats`; reports go by cascade). Unused links of that email are marked used, not deleted: deleting them would reset the sign-in limits. They go within 2 hours as always.
+- `GET` and `POST /account/delete` in `auth/routes.ts`, behind `requireAccount`; the page in `auth/pages.ts`, linked from `/sign-in`. The reply clears the cookie.
+- Ids (`src/db.ts`, `newId()`): SQLite gives a deleted highest id to the next row, so accounts, trucks, stops and repeats get ids made from the time, in order and never used twice. No migration.
+- `/privacy` names the button in place of the email request, and `CONTACT_EMAIL` is for questions.
 
 ### Answers
 
@@ -80,7 +88,6 @@ Source:
 
 - `/security-review` is needed for every slice: each touches `packages/web/src/**`, the `Dockerfile`, `deploy/` or a workflow.
 - Old sign-in links are deleted only when the next one is asked for, so `/privacy` must not promise an hour unless slice 4 also deletes them hourly.
-- Before slice 4: how long an account is kept and how an owner asks for deletion. The site has no account deletion. Ask the owner.
 - Whoever can change the Deployment can read its Secret, so the owner's click is the real control, not the role.
 - Applying slice 3's files by hand after slice 5 puts an older image back. The README must say so.
 
@@ -93,12 +100,13 @@ Source:
 | 3   | merged      | claude/project-thread-zm81ip | #53 |
 | 4   | merged      | claude/project-thread-4jueu3 | #54 |
 | 5   | not started |                              |     |
+| 6   | in review   | claude/project-thread-4jueu3 |     |
 
 ## Next session
 
 Start line: `Build slice 5 of docs/specs/deploy.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action build slice 5. Open follow-up: a PR with a command that deletes an account, or a change to `/privacy`, once the owner has answered (Slice 4); it must be done before a truck owner is invited.
+Now: branch claude/project-thread-4jueu3, uncommitted none, last `pnpm check` passed, next action merge slice 6, then raise the image tags in `site.yaml` and `backup.yaml` to its commit, then build slice 5. Open follow-up, before a truck owner is invited: steps in `deploy/k8s/README.md` to restore when the live database is damaged or no pod stays up.
 
 Read: the spec, this file, `packages/web/AGENTS.md`.
 

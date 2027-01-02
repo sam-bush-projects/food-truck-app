@@ -141,7 +141,7 @@ in_site node -e "$COUNT"
 
 Then remove the copy with `in_site rm /data/restore.db`. To check the alert, set the check's period and grace time to 1 minute: an email must come within 10 minutes. Set both back, and record the results in the spec.
 
-**A real restore** replaces the live data and signs everyone out. Do the drill, keep the copy, then run the commands below. It needs a running pod. The old data is kept in `/data/before-restore.db`, with its sessions and reports, so delete both copies within a day: `in_site rm /data/restore.db /data/before-restore.db`. Delete again any account deleted since that backup.
+**A real restore** replaces the live data and signs everyone out. Do the drill, keep the copy, then run the commands below. It needs a running pod. The old data is kept in `/data/before-restore.db`, with its sessions and reports, so delete both copies within a day: `in_site rm /data/restore.db /data/before-restore.db`. An account deleted since that backup comes back: compare `/data/before-restore.db` (the old data) with the restored accounts, and tell each such owner to delete theirs again.
 
 ```bash
 in_site node -e 'const { backup, DatabaseSync } = require("node:sqlite"); const live = "/data/food-truck-map.db";
